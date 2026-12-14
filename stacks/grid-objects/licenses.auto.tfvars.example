@@ -1,0 +1,98 @@
+# Paste portal-returned license strings here, then `terraform apply`.
+# See ../../docs/license-registration.md for the full workflow.
+
+# Each string is uploaded as a license file and installed with WAPI fileop
+# update_licenses. NIOS matches it to the member it was issued for, so the map
+# key is only a label. A rejected license fails the apply.
+member_licenses = {
+  # "gm-a"      = { license_string = "ABCD-EFGH-IJKL-..." }
+  # "gm-b"      = { license_string = "ABCD-EFGH-IJKL-..." }
+  # "gmc-a"     = { license_string = "ABCD-EFGH-IJKL-..." }
+  # "mem-dns-a" = { license_string = "ABCD-EFGH-IJKL-..." }
+  # "mem-dns-b" = { license_string = "ABCD-EFGH-IJKL-..." }
+  # "rpt-a"     = { license_string = "ABCD-EFGH-IJKL-..." }
+}
+
+# `type` only labels the resource; it is not sent to WAPI (the string encodes it).
+pool_licenses = {
+  # "grid-vnios-pool" = { license_string = "POOL-STRING-HERE", type = "vnios" }
+  # "grid-dns-pool"   = { license_string = "POOL-STRING-HERE", type = "dns"   }
+  # "grid-dhcp-pool"  = { license_string = "POOL-STRING-HERE", type = "dhcp"  }
+}
+
+network_views = ["default"]
+
+auth_zones = {
+  # "example.internal" = { view = "default", comment = "Primary internal zone" }
+}
+
+ipv4_networks = {
+  # "10.64.0.0/16" = { view = "default", comment = "us-east-1 POP" }
+}
+
+# ---- FLEX only (leave untouched for static deployments) ----
+# Populate only if phase-1 was applied with licensing_mode = "flex" or "flex_msp".
+# See ../../docs/flex-licensing.md for the portal workflow.
+#
+# flex_grid_activation    = "<activation string from Infoblox License Portal>"
+# flex_grid_activation_ms = false   # set true for the Managed Services variant
+
+# ---- MMDNS (Multi-Master DNS) — leave empty unless using MMDNS ----
+# Best practice: ≤5 primaries per zone, each in a different region.
+#
+# mmdns_primaries       = ["mem-dns-a", "mem-dns-b"]
+# mmdns_primary_regions = {
+#   "mem-dns-a" = "us-east-1"
+#   "mem-dns-b" = "us-west-2"
+# }
+
+# ---- DNSSEC — leave empty unless signing zones ----
+# Best practice: signed zones must have the GM as primary name server.
+# Set gm_is_primary_for_dnssec = true only after confirming your auth_zones
+# / zone-primary-association config puts the GM as primary for every signed
+# zone. The stack fails the apply if the zones are declared and this is false.
+#
+# dnssec_signed_zones        = ["corp.example.com", "ops.example.com"]
+# gm_is_primary_for_dnssec   = true
+
+# ---- NIOS Scheduled Backup (grid.scheduled_backup) ----
+# Default is backup_type = "none" (skip); set to "local" for on-box, "scp" or
+# "ftp" for remote transport. The apply replaces the grid's whole
+# scheduled_backup struct with these values. SCP/FTP use password auth. See docs/backup-automation.md for the SCP-to-
+# S3-gateway pattern that couples this with the backup_s3 module.
+#
+# backup_type              = "scp"
+# backup_server            = "10.64.0.99"        # SCP gateway private IP
+# backup_user              = "nios-backup"
+# backup_password          = "<rotate-me>"         # prefer TF_VAR_backup_password
+# backup_path              = "/upload"
+# backup_frequency         = "Daily"
+# backup_hour_of_day       = 2
+# backup_minute_of_hour    = 37
+# backup_keep_local_copy   = true
+# backup_weekday           = 0                     # 0=Sunday .. 6=Saturday, for Weekly
+# enable_reporting_backup  = true                 # include reporting data (splunk_app_data); set if an rpt-a node exists
+
+# ---- Upgrade groups (WAPI upgradegroup) ----
+# Best practice: serialize service-member upgrades so NIOS doesn't take out
+# a whole tier at once. List order drives the upgrade order (group N depends
+# on group N-1). The built-in "Default" group holds anything not listed here;
+# leave at least one member in it (a scheduled upgrade does not finish on its
+# own when Default is empty). "Grid Master" and "Default" can't be redeclared,
+# members are member FQDNs, and time_zone is read-only. This stack only
+# manages the groups; upgrades themselves are run outside this repo.
+# See docs/upgrade-orchestration.md for auto-derivation patterns.
+#
+# upgrade_groups = [
+#   { name = "grid_masters_standby", members = ["gmc-a.nios.example.com"] },
+#   { name = "dns_dhcp_members",     members = ["mem-dns-a.nios.example.com", "mem-dns-b.nios.example.com"],
+#     distribution_policy = "SEQUENTIALLY", upgrade_policy = "SEQUENTIALLY" },
+# ]
+
+# ---- DHCP failover range sizing (optional soft check) ----
+# Each range's capacity should be ≥1.33× expected subscribers so the surviving
+# failover peer can serve all clients after a peer failure. Empty = skip.
+#
+# dhcp_failover_ranges = [
+#   { name = "branch-hq", start_ip = "10.64.100.10", end_ip = "10.64.100.250", expected_subscribers = 150 },
+# ]

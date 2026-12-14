@@ -1,0 +1,27 @@
+# Copy to providers.tf and fill in your Proxmox endpoint.
+#
+# Secrets: prefer an API token over a password, and export it as an env var
+# (PROXMOX_VE_API_TOKEN) or read it from a variable sourced outside version
+# control — never hardcode it here. See docs/dependency-security.md.
+#
+# The bpg/proxmox provider needs SSH to the PVE node to upload the cloud-init
+# snippet (proxmox_virtual_environment_file with source_raw). Configure the
+# ssh block or set PROXMOX_VE_SSH_* env vars.
+#
+# provider "proxmox" {
+#   endpoint  = "https://pve1.example.com:8006/"
+#   api_token = var.proxmox_api_token        # e.g. "terraform@pve!tf=xxxxxxxx-xxxx-..."
+#   insecure  = false                        # set true ONLY for self-signed PVE certs in a lab
+#
+#   ssh {
+#     agent    = true
+#     username = "root"
+#     # Or use a dedicated key:
+#     # private_key = file("~/.ssh/pve_terraform")
+#   }
+# }
+#
+# variable "proxmox_api_token" {
+#   type      = string
+#   sensitive = true
+# }

@@ -1,0 +1,21 @@
+mgmt_ingress_cidrs      = ["203.0.113.0/24"]
+admin_ssh_cidrs         = ["203.0.113.0/24"]
+ami_source              = "byol"
+mgmt_access_mode        = "bastion_ssm"
+enable_vip_eip          = false
+enable_backup_s3        = true
+enable_kms_cmk          = false
+enable_cw_alarms        = true
+enable_route53_internal = true
+enable_nat_gateway      = false
+alarm_email             = "nios-alarms@example.com"
+
+# GM HA pair formation over WAPI, run by terraform apply from this host. The
+# host must reach the GM nodes' LAN1 addresses and the VIP on TCP 443 (VPN /
+# DX / inside the VPC) and be inside mgmt_ingress_cidrs. A fresh vNIOS only
+# has a self-signed certificate, so either point wapi_ca_cert_file at a CA
+# that validates it or explicitly accept skipping verification for this
+# one-time bootstrap. Set ha_formation = "manual" to do it by hand instead.
+ha_formation      = "wapi"
+wapi_tls_insecure = true
+# wapi_ca_cert_file = "/path/to/nios-ca.pem"

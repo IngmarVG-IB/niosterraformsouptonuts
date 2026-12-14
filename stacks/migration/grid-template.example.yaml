@@ -1,0 +1,114 @@
+# ============================================================================
+# Grid template — describes the REPLACEMENT grid for a platform migration.
+#
+# Workflow (docs/platform-migration.md):
+#   1. Generate a starting point from the live SOURCE grid:
+#        scripts/export-grid-template.sh --gm-vip <old-vip> \
+#          --admin-password '<pw>' --target-platform proxmox > grid-template.yaml
+#   2. EDIT it (this file): set the Proxmox placement, and — for a cutover with
+#      no downtime — give each node a *test* IP first (see the runbook), then
+#      swap to the real IP once you've verified the virtualized network path.
+#   3. terraform apply here to provision the clean replacement grid.
+#   4. Carry data across with scripts/export-grid-data.sh + import-grid-data.sh.
+#
+# Schema reference: docs/grid-template-schema.md
+# ============================================================================
+schema_version: 1
+
+grid:
+  name: "Infoblox"          # informational; from the source grid's GET grid
+  pop_name: "dc1-proxmox"   # 2-16 chars [a-z0-9-]; tag/name prefix on the new VMs
+  licensing_mode: "static"  # static | flex | flex_msp
+  nios_version: "9.0.8"     # gates the cloud-HA version check in the validator
+  ntp_servers:
+    - "10.0.0.123"
+    - "10.0.0.124"
+
+# Target-platform placement defaults. Per-member `target:` blocks override any
+# of these. Only the block matching `platform` is read.
+target:
+  platform: "proxmox"
+  proxmox:
+    node_name: "pve1"            # PVE cluster node for nodes that don't override
+    storage_pool: "local-lvm"    # SSD-backed pool (vNIOS requires SSD)
+    snippets_storage_pool: "local"
+    template_vm_id: 9000         # vNIOS template VM to clone (operator one-shot)
+    bridge_mgmt: "vmbr0"
+    bridge_lan1: "vmbr1"
+    bridge_ha: "vmbr2"           # L2-adjacent across HA peers
+    # vlan_mgmt: 0
+    # vlan_lan1: 0
+    # vlan_ha: 0
+
+members:
+  # --- HA GM pair. Both role=gm; both boot standalone; pair them in the NIOS
+  #     GUI post-boot. Keep both on the SAME Proxmox node for VRRP L2 adjacency.
+  - name: "gm-a"
+    role: "gm"
+    services: ["grid"]
+    model: "IB-V1516"
+    ha_enabled: true
+    ha_peer: "gm-b"
+    mgmt_ipv4_cidr: "10.10.0.10/24"
+    mgmt_ipv4_gateway: "10.10.0.1"
+    lan1_ipv4_cidr: "10.20.0.10/24"
+    lan1_ipv4_gateway: "10.20.0.1"
+    ha_ipv4_cidr: "10.30.0.10/24"
+    target: { node_name: "pve1" }
+
+  - name: "gm-b"
+    role: "gm"
+    services: ["grid"]
+    model: "IB-V1516"
+    ha_enabled: true
+    ha_peer: "gm-a"
+    mgmt_ipv4_cidr: "10.10.0.11/24"
+    mgmt_ipv4_gateway: "10.10.0.1"
+    lan1_ipv4_cidr: "10.20.0.11/24"
+    lan1_ipv4_gateway: "10.20.0.1"
+    ha_ipv4_cidr: "10.30.0.11/24"
+    target: { node_name: "pve1" }
+
+  # --- GMC on a DIFFERENT Proxmox node for fault isolation.
+  - name: "gmc-a"
+    role: "gmc"
+    services: ["grid"]
+    model: "IB-V1516"
+    mgmt_ipv4_cidr: "10.10.0.12/24"
+    mgmt_ipv4_gateway: "10.10.0.1"
+    lan1_ipv4_cidr: "10.20.0.12/24"
+    lan1_ipv4_gateway: "10.20.0.1"
+    target: { node_name: "pve2" }
+
+  # --- DNS/DHCP members. Spread across nodes; these carry service during the
+  #     cutover (protocol-level redundancy).
+  - name: "mem-dns-a"
+    role: "member"
+    services: ["dns", "dhcp"]
+    model: "IB-V926"
+    mgmt_ipv4_cidr: "10.10.0.20/24"
+    mgmt_ipv4_gateway: "10.10.0.1"
+    lan1_ipv4_cidr: "10.20.0.20/24"
+    lan1_ipv4_gateway: "10.20.0.1"
+    target: { node_name: "pve1" }
+
+  - name: "mem-dns-b"
+    role: "member"
+    services: ["dns", "dhcp"]
+    model: "IB-V926"
+    mgmt_ipv4_cidr: "10.10.0.21/24"
+    mgmt_ipv4_gateway: "10.10.0.1"
+    lan1_ipv4_cidr: "10.20.0.21/24"
+    lan1_ipv4_gateway: "10.20.0.1"
+    target: { node_name: "pve2" }
+
+  # --- Reporting (IB-V5005; grid_node auto-attaches a 1000 GiB data disk).
+  - name: "rpt-a"
+    role: "reporting"
+    services: ["reporting"]
+    model: "IB-V5005"
+    mgmt_ipv4_cidr: "10.10.0.30/24"
+    mgmt_ipv4_gateway: "10.10.0.1"
+    lan1_ipv4_cidr: "10.20.0.30/24"
+    lan1_ipv4_gateway: "10.20.0.1"
+    target: { node_name: "pve2" }

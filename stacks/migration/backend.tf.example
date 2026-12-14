@@ -1,0 +1,17 @@
+# Copy to backend.tf and fill in your state backend.
+#
+# The migration stack owns its own state, isolated from the source grid's
+# phase-1/phase-2 state and from any target env root. Give it a distinct key.
+#
+# terraform {
+#   backend "s3" {
+#     bucket         = "my-tfstate-<account-id>"
+#     key            = "niosterraformsouptonuts/<target-pop>/migration.tfstate"
+#     region         = "us-east-1"
+#     encrypt        = true
+#     dynamodb_table = "my-tfstate-locks"
+#   }
+# }
+#
+# A local backend is fine for a one-shot migration you run from a workstation;
+# just keep terraform.tfstate out of version control (.gitignore already does).

@@ -1,0 +1,78 @@
+# Copy to terraform.tfvars and fill in real values.
+# Never commit terraform.tfvars to source control (it is already in .gitignore).
+
+# ---- OCI Auth (prefer TF_VAR_* env vars in CI) ----
+tenancy_ocid = "ocid1.tenancy.oc1..aaaa<FILL>"
+user_ocid    = "ocid1.user.oc1..aaaa<FILL>"
+fingerprint  = "aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"
+private_key  = <<-EOT
+  -----BEGIN RSA PRIVATE KEY-----
+  <FILL>
+  -----END RSA PRIVATE KEY-----
+EOT
+
+# ---- Placement ----
+compartment_ocid    = "ocid1.compartment.oc1..aaaa<FILL>"
+availability_domain = "Uocm:US-ASHBURN-AD-1"
+image_ocid          = "ocid1.image.oc1.iad.<FILL>"   # Marketplace / custom vNIOS image
+
+# ---- Networking ----
+# The LAN1 side is segmented: one /29 for grid-core nodes (gm/gmc), one /27
+# for regular members. Add more segments as needed (nst, reporting, etc.)
+vcn_cidr         = "10.100.0.0/16"
+mgmt_subnet_cidr = "10.100.0.0/27"    # shared MGMT subnet, all nodes
+data_subnets = {
+  core    = "10.100.1.0/29"           # gm + gmc LAN1
+  members = "10.100.1.64/27"          # dns, dhcp, member nodes LAN1
+}
+admin_ingress_cidrs = ["<CORP-EGRESS-CIDR>/32"]
+enable_nat_gateway  = true
+
+# ---- All POP nodes ----
+# oracle_role values: gm, gmc, m, dns, dhcp4, dhcp6, epri, ipri, nst, rpt
+# The pop module maps these to NIOS grid roles + services automatically.
+# IPv6 fields are optional; set *_ipv6_active = false for TBD/Inactive VNICs.
+nodes = [
+  {
+    name        = "gm-1"
+    oracle_role = "gm"
+    model       = "IB-V1516"
+    mgmt_ip     = "10.100.0.4"
+    lan1_ip     = "10.100.1.2"
+  },
+  {
+    name        = "dns-1"
+    oracle_role = "dns"
+    model       = "IB-V926"
+    mgmt_ip     = "10.100.0.10"
+    lan1_ip     = "10.100.1.74"
+  },
+  {
+    name        = "dns-2"
+    oracle_role = "dns"
+    model       = "IB-V926"
+    mgmt_ip     = "10.100.0.11"
+    lan1_ip     = "10.100.1.75"
+  },
+  {
+    name        = "dhcp4-1"
+    oracle_role = "dhcp4"
+    model       = "IB-V926"
+    mgmt_ip     = "10.100.0.12"
+    lan1_ip     = "10.100.1.76"
+  },
+]
+
+default_model  = "IB-V926"
+external_gm_ip = ""   # leave empty when gm node is in var.nodes above
+
+# ---- NIOS Bootstrap ----
+# admin_password     = "<SET VIA TF_VAR_admin_password>"
+# grid_shared_secret = "<SET VIA TF_VAR_grid_shared_secret>"
+licensing_mode = "static"
+ntp_servers    = ["169.254.169.254", "0.pool.ntp.org", "1.pool.ntp.org"]
+
+# ---- Backup ----
+enable_backup_oss  = true
+backup_bucket_name = "nios-backups-ash1"
+backup_expiry_days = 90

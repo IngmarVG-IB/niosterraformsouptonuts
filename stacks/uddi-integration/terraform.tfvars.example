@@ -1,0 +1,15 @@
+# Copy to terraform.tfvars.
+
+uddi_csp_url            = "https://csp.example-ddi.com/api"          # from UDDI console → Admin → API Endpoints
+uddi_tenant_id          = "example-tenant-0000"                       # from UDDI console → Admin → About
+uddi_api_key_secret_arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:nios/uddi/api-key-XXXXXX"
+
+grid_display_name = "use1-ddi-grid"
+
+# Sync scope — empty arrays mean "all default-view objects."
+# sync_scope = {
+#   network_views = ["default", "prod-vpcs"]
+#   auth_zones    = ["corp.example.com", "dev.example.com"]
+# }
+
+enable_bidirectional_sync = false

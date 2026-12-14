@@ -1,0 +1,58 @@
+# Terraform
+.terraform/
+.terraform.lock.hcl.bak
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Local tfvars with secrets / per-environment values. Allow example files through.
+*.auto.tfvars
+!*.auto.tfvars.example
+terraform.tfvars
+terraform.tfvars.json
+!terraform.tfvars.example
+
+# Infoblox permanent-license strings (highly sensitive; never commit)
+licenses.auto.tfvars
+licenses-todo.csv
+
+# Migration artifacts: the operator-edited grid template (site topology + IPs)
+# and exported CSV data. Keep the .example template through.
+grid-template.yaml
+!grid-template.example.yaml
+csv/
+
+# Environment / secrets
+.env
+.env.*
+*.pem
+*.key
+!*_public.key
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Build / temp
+build/
+dist/
+*.log
+
+# HA formation progress logs written by modules/aws/ha_pair (no secrets, but
+# they contain private addresses).
+nios-ha-*.log

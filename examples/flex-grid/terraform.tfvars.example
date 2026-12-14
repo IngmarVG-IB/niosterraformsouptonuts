@@ -1,0 +1,19 @@
+# examples/flex-grid only — do not copy into the static examples.
+# Read ../README.md before applying.
+
+region             = "us-east-1"
+pop_name           = "flex-lab"
+availability_zones = ["us-east-1a"]
+vpc_cidr           = "10.77.0.0/16"
+
+# REQUIRED. Restrict to your VPN / office egress / DX ranges; 0.0.0.0/0 is rejected.
+mgmt_ingress_cidrs = ["203.0.113.0/24"]
+admin_ssh_cidrs    = ["203.0.113.0/24"]
+
+ami_source          = "byol"
+nios_version_prefix = "9.0"
+
+# FLEX variant:
+#   "flex"     — Flex Grid Activation (standard, single-tenant)
+#   "flex_msp" — Flex Grid Activation for Managed Services (SPLA)
+licensing_mode = "flex"

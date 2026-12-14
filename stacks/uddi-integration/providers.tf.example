@@ -1,0 +1,29 @@
+# Copy to providers.tf and fill in the UDDI Terraform provider source per
+# your current Infoblox account-team guidance. We deliberately don't
+# hardcode the source+version string because the registry path has moved
+# between product releases and hardcoding couples the repo to one family.
+#
+# Typical shape (operator fills in the actual source string):
+#
+# terraform {
+#   required_providers {
+#     uddi = {
+#       source  = "<operator-supplies-the-UDDI-provider-source>"
+#       version = "<operator-supplies>"
+#     }
+#   }
+# }
+#
+# provider "uddi" {
+#   # The UDDI CSP endpoint. Defaults to the production tenant CSP URL for
+#   # your region per the UDDI console's "API endpoint" field.
+#   csp_url = var.uddi_csp_url
+#
+#   # User API Key generated in the UDDI console (Admin → API Keys).
+#   # Sourced from AWS Secrets Manager so the plaintext never hits state.
+#   api_key = data.aws_secretsmanager_secret_version.uddi_api_key.secret_string
+# }
+#
+# data "aws_secretsmanager_secret_version" "uddi_api_key" {
+#   secret_id = var.uddi_api_key_secret_arn
+# }

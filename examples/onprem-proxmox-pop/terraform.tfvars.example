@@ -1,0 +1,54 @@
+# Copy to terraform.tfvars and edit. Keep secrets out of it — pass the API
+# token via TF_VAR_proxmox_api_token instead. terraform.tfvars is gitignored.
+
+# ---- Provider ----
+proxmox_endpoint = "https://pve1.example.com:8006/"
+proxmox_insecure = false # true only for a self-signed lab cert
+# proxmox_api_token supplied via TF_VAR_proxmox_api_token
+
+# ---- Placement ----
+pop_name       = "dc1-proxmox"
+node_name_gm   = "pve1"       # HA GM pair lives here (L2 adjacency for VRRP)
+node_name_gmc  = "pve2"       # GMC on a different node
+storage_pool   = "local-lvm"  # SSD-backed
+template_vm_id = 9000         # vNIOS template VM id
+
+node_name_members = {
+  "mem-dns-a" = "pve1"
+  "mem-dns-b" = "pve2"
+  "rpt-a"     = "pve2"
+}
+
+# ---- Networking ----
+bridge_mgmt = "vmbr0"
+bridge_lan1 = "vmbr1"
+bridge_ha   = "vmbr2"
+
+# ---- GM pair IPs ----
+gm_a_mgmt_ipv4_cidr = "10.10.0.10/24"
+gm_a_mgmt_ipv4_gw   = "10.10.0.1"
+gm_a_lan1_ipv4_cidr = "10.20.0.10/24"
+gm_a_lan1_ipv4_gw   = "10.20.0.1"
+gm_a_ha_ipv4_cidr   = "10.30.0.10/24"
+
+gm_b_mgmt_ipv4_cidr = "10.10.0.11/24"
+gm_b_mgmt_ipv4_gw   = "10.10.0.1"
+gm_b_lan1_ipv4_cidr = "10.20.0.11/24"
+gm_b_lan1_ipv4_gw   = "10.20.0.1"
+gm_b_ha_ipv4_cidr   = "10.30.0.11/24"
+
+# ---- GMC IPs ----
+gmc_mgmt_ipv4_cidr = "10.10.0.12/24"
+gmc_mgmt_ipv4_gw   = "10.10.0.1"
+gmc_lan1_ipv4_cidr = "10.20.0.12/24"
+gmc_lan1_ipv4_gw   = "10.20.0.1"
+
+# ---- Member IPs (keys match the default standalone set) ----
+member_ip_config = {
+  "mem-dns-a" = { mgmt_cidr = "10.10.0.20/24", mgmt_gw = "10.10.0.1", lan1_cidr = "10.20.0.20/24", lan1_gw = "10.20.0.1" }
+  "mem-dns-b" = { mgmt_cidr = "10.10.0.21/24", mgmt_gw = "10.10.0.1", lan1_cidr = "10.20.0.21/24", lan1_gw = "10.20.0.1" }
+  "rpt-a"     = { mgmt_cidr = "10.10.0.30/24", mgmt_gw = "10.10.0.1", lan1_cidr = "10.20.0.30/24", lan1_gw = "10.20.0.1" }
+}
+
+licensing_mode = "static"
+ntp_servers    = ["10.0.0.123", "10.0.0.124"]

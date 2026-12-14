@@ -1,0 +1,12 @@
+terraform {
+  backend "s3" {
+    # These bucket + table names match scripts/bootstrap-tfstate.sh defaults.
+    # Override BUCKET_SUFFIX / LOCK_TABLE in the script if you want different
+    # names, and mirror them here.
+    bucket         = "niosterraformsouptonuts-<account-id>"
+    key            = "niosterraformsouptonuts/use1/stack-1-infra.tfstate"
+    region         = "us-east-1"
+    encrypt        = true
+    dynamodb_table = "niosterraformsouptonuts-tflocks"
+  }
+}

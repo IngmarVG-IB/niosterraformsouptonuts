@@ -1,0 +1,53 @@
+# Copy to providers.tf and fill in the GM VIP + admin password.
+#
+# The GM VIP comes from phase-1:
+#   terraform -chdir=../../envs/aws-pop-us-east-1 output -raw gm_vip_private_ip
+# The admin password comes from phase-1:
+#   terraform -chdir=../../envs/aws-pop-us-east-1 output -raw _admin_password
+
+# provider "infoblox" {
+#   # Pin to 2.12 — the version the local-exec WAPI calls use; NIOS 9.0.8 and
+#   # later serve it (checked on NIOS 9.2.0). Letting the provider negotiate the
+#   # WAPI version has bitten users across point releases. Override only when
+#   # you have tested against a different NIOS version.
+#   #
+#   # Settings map to env vars: server/username/password/wapi_version read
+#   # INFOBLOX_SERVER / INFOBLOX_USERNAME / INFOBLOX_PASSWORD / WAPI_VERSION.
+#   # Additional env-driven tunables: SSLMODE, CONNECT_TIMEOUT, POOL_CONNECTIONS.
+# }
+# provider "null" {}
+#
+# variable "nios_gm_vip" {
+#   description = "GM VIP private IP (from phase-1 output gm_vip_private_ip)."
+#   type        = string
+# }
+#
+# variable "nios_admin_password" {
+#   description = "Grid admin password (from phase-1 output _admin_password)."
+#   type        = string
+#   sensitive   = true
+# }
+#
+# # The provider itself reads credentials from env vars; export these before
+# # terraform apply so nothing sensitive lands in state:
+# #
+# #   export INFOBLOX_SERVER=<GM_VIP>
+# #   export INFOBLOX_USERNAME=admin
+# #   export INFOBLOX_PASSWORD=<password>
+# #   export WAPI_VERSION=2.12
+# #   export SSLMODE=false            # flip to true once a valid cert is installed
+# #   export CONNECT_TIMEOUT=60
+# #   export POOL_CONNECTIONS=10
+# #
+# # Same vars are used by the null_resource provisioners below as $NIOS_GM_URL,
+# # $NIOS_USER, $NIOS_PASSWORD — set those too:
+# #
+# #   export NIOS_GM_URL=https://<GM_VIP>
+# #   export NIOS_USER=admin
+# #   export NIOS_PASSWORD=<password>
+# #
+# # TLS for those calls is verified by default. Pick one:
+# #
+# #   export NIOS_CA_CERT=/path/to/gm-ca.pem              # CA bundle for the GM cert
+# #   export NIOS_TLS_PINNED_PUBKEY='sha256//<base64>'    # or pin the GM key
+# #   export NIOS_TLS_INSECURE=true                       # fresh grid on its self-signed cert only
