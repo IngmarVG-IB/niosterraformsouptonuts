@@ -1,20 +1,11 @@
-# Copy to providers.tf and fill in the GM VIP + admin password.
+# The infoblox provider block lives in versions.tf (v3 needs `nios = {}` to select
+# the NIOS backend). Do not add a second `provider "infoblox"` block here.
 #
 # The GM VIP comes from phase-1:
 #   terraform -chdir=../../envs/aws-pop-us-east-1 output -raw gm_vip_private_ip
 # The admin password comes from phase-1:
 #   terraform -chdir=../../envs/aws-pop-us-east-1 output -raw _admin_password
 
-# provider "infoblox" {
-#   # Pin to 2.12 — the version the local-exec WAPI calls use; NIOS 9.0.8 and
-#   # later serve it (checked on NIOS 9.2.0). Letting the provider negotiate the
-#   # WAPI version has bitten users across point releases. Override only when
-#   # you have tested against a different NIOS version.
-#   #
-#   # Settings map to env vars: server/username/password/wapi_version read
-#   # INFOBLOX_SERVER / INFOBLOX_USERNAME / INFOBLOX_PASSWORD / WAPI_VERSION.
-#   # Additional env-driven tunables: SSLMODE, CONNECT_TIMEOUT, POOL_CONNECTIONS.
-# }
 # provider "null" {}
 #
 # variable "nios_gm_vip" {
@@ -28,23 +19,19 @@
 #   sensitive   = true
 # }
 #
-# # The provider itself reads credentials from env vars; export these before
-# # terraform apply so nothing sensitive lands in state:
+# # The provider reads credentials from env vars; export these before
+# # terraform apply so nothing sensitive lands in code:
 # #
-# #   export INFOBLOX_SERVER=<GM_VIP>
-# #   export INFOBLOX_USERNAME=admin
-# #   export INFOBLOX_PASSWORD=<password>
-# #   export WAPI_VERSION=2.12
-# #   export SSLMODE=false            # flip to true once a valid cert is installed
-# #   export CONNECT_TIMEOUT=60
-# #   export POOL_CONNECTIONS=10
+# #   export NIOS_HOST_URL=https://<GM_VIP>
+# #   export NIOS_USERNAME=admin
+# #   export NIOS_PASSWORD=<password>
+# #   export NIOS_SSL_VERIFY=false     # flip to true once a valid cert is installed
 # #
-# # Same vars are used by the null_resource provisioners below as $NIOS_GM_URL,
-# # $NIOS_USER, $NIOS_PASSWORD — set those too:
+# # The null_resource provisioners use $NIOS_GM_URL, $NIOS_USER and
+# # $NIOS_PASSWORD (shared with the provider) — set those too:
 # #
 # #   export NIOS_GM_URL=https://<GM_VIP>
 # #   export NIOS_USER=admin
-# #   export NIOS_PASSWORD=<password>
 # #
 # # TLS for those calls is verified by default. Pick one:
 # #

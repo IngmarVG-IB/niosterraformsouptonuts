@@ -32,7 +32,7 @@ the pattern the repo already documents for infoblox
 | kubernetes | hashicorp/kubernetes | Official | `>= 2.25.0, < 3.0.0` |
 | vsphere | hashicorp/vsphere | Official | `>= 2.7.0, < 3.0.0` |
 | oci | oracle/oci | Official (Oracle) | `>= 5.30.0, < 6.0.0` |
-| infoblox | infobloxopen/infoblox | Partner (Infoblox) | `>= 2.11.0, < 3.0.0` |
+| infoblox | infobloxopen/infoblox | Partner (Infoblox) | `>= 3.0.0, < 4.0.0` |
 | nutanix | nutanix/nutanix | Partner (Nutanix) | `>= 1.9.5, < 2.0.0` |
 | openstack | terraform-provider-openstack/openstack | Partner/community | `>= 1.53.0, < 2.0.0` |
 | hyperv | taliesins/hyperv | Community | `>= 1.2.1, < 2.0.0` |
@@ -64,12 +64,12 @@ Where the public registry sits today, and what it means for the pins above:
   `0.55.0` floor, and still pre-1.0. The `< 1.0.0` ceiling holds, but a 0.x minor
   can still break something, so the committed lock file is the real guard.
   Re-validate `modules/proxmox/*` when you bump across minors.
-- **infobloxopen/infoblox**: latest v2.13.0 (Apr 2026), so the `>= 2.11.0,
-  < 3.0.0` pin is current. One note for later: `infoblox_ipv4_allocation` is
-  deprecated in favor of `infoblox_ip_allocation`. It doesn't affect this repo
-  today (we use `infoblox_ipv4_network` / `infoblox_zone_auth`, not
-  allocations), but prefer `infoblox_ip_allocation` if you add allocation
-  resources.
+- **infobloxopen/infoblox**: pinned to the v3 line, `>= 3.0.0, < 4.0.0`. v3 is
+  the unified NIOS + Universal DDI provider. The pin deliberately excludes
+  `3.0.0-beta`, which cannot migrate v2 state and fails network creates on
+  NIOS 9.2.0+, so `terraform init` needs 3.0.0 GA (planned January 2027).
+  Migration from the old `>= 2.11.0, < 3.0.0` pin is described in
+  `stacks/grid-objects/README.md` ("Migrating from provider v2").
 - **infobloxopen/nios** (the newer provider): see the watch item in
   `stacks/grid-objects/README.md` §8. Still no first-class license resource, so
   the curl-based license glue stays.

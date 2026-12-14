@@ -17,8 +17,8 @@ Summary of the open issues and quirks that shaped this stack. Read before editin
 
 ### 1. No first-class license resource exists
 
-`infobloxopen/terraform-provider-infoblox` v2.13.0 (the current stable) does **not** ship
-`infoblox_license`, `infoblox_member_license`, or `grid_license_pool` resources.
+Neither v2 (v2.13.0, the last 2.x) nor v3 of `infobloxopen/terraform-provider-infoblox`
+ships `infoblox_license`, `infoblox_member_license`, or `grid_license_pool` resources.
 [Provider issue #191](https://github.com/infobloxopen/terraform-provider-infoblox/issues/191)
 has tracked this since Jan 2022 with no movement. Other conspicuous absences:
 `infoblox_member`, `infoblox_grid`, `ib_object` (generic).
@@ -32,26 +32,26 @@ license fails the apply with WAPI's error (for example "Invalid license"). There
 `member` `install_license` or `grid:license_pool` `upload_license` functions in WAPI. The
 `triggers` key on the license sha, so a replaced string re-runs the install.
 
-### 2. Pin the provider version narrowly
+### 2. Pin the provider to the v3 line
 
 ```hcl
-infoblox = { source = "infobloxopen/infoblox", version = ">= 2.11.0, < 3.0.0" }
+infoblox = { source = "infobloxopen/infoblox", version = ">= 3.0.0, < 4.0.0" }
 ```
 
-- **Floor at 2.11.0** — v2.10.x had several EA-filter bugs affecting "next available IP"
-  flows; fixed by 2.11.
-- **Ceiling at 3.0.0** — guard against breaking-change majors.
-- **Avoid `latest`** — provider behavior moves fast between minors.
+- **v3 is the unified NIOS + Universal DDI provider.** Resources take their NIOS
+  attributes in a `nios = { ... }` block, and the provider block must select the backend
+  (`provider "infoblox" { nios = {} }`, in `versions.tf`).
+- **`3.0.0-beta` is excluded on purpose.** Pre-releases never satisfy `>=`. The beta cannot
+  migrate v2 state (`Unable to Move Resource State`) and fails network creates on
+  NIOS 9.2.0+. The first release that can run this stack is 3.0.0 GA (planned January 2027).
+- **Ceiling at 4.0.0** — guard against the next breaking major.
+- **Upgrading from v2:** see [Migrating from provider v2](#migrating-from-provider-v2).
 
-### 3. Set `wapi_version` explicitly
+### 3. WAPI version is fixed by the provider
 
-```bash
-export WAPI_VERSION=2.12
-```
-
-The `local-exec` WAPI calls in this stack use `/wapi/v2.12`, which NIOS 9.0.8 and later
-serve (checked on NIOS 9.2.0). Set the provider to the same version. Letting the provider
-auto-negotiate has caused intermittent breakage across point releases.
+v3 speaks WAPI 2.13.6, which NIOS 9.0.6 and later serve (including 9.1.x and 9.2.x), so
+the v2 `WAPI_VERSION` setting is gone. The stack's own `local-exec` calls keep using
+`/wapi/v2.12`, which NIOS 9.0.8 and later serve (checked on NIOS 9.2.0).
 
 ### 4. Run with `-parallelism=1`
 
@@ -65,7 +65,7 @@ Makefile target if your humans are forgetful.
 
 ### 5. `Terraform Internal ID` extensible attribute
 
-Since provider v2.6, every managed object gets stamped with a `Terraform Internal ID` EA
+Since provider v2.6 (and in v3), every managed object gets stamped with a `Terraform Internal ID` EA
 for drift tracking ([provider blog](https://www.infoblox.com/blog/company/whats-new-in-infoblox-terraform-provider-v2-6-guiding-to-infoblox-terraform-provider-v2-6-new-features/),
 [docs](https://docs.infoblox.com/space/ipamdriverterraform/593692260/Management+of+Plug-In+Operations+with+Terraform+Internal+ID)).
 
@@ -78,13 +78,14 @@ Gotchas:
 - If anyone **modifies** the EA value on a resource manually, that resource stops being
   tracked by Terraform.
 
-We pre-create the EA in `bootstrap.tf` with the authoritative schema:
+v3 also creates the EA itself at startup unless `manage_internal_id_ea = false`. We still
+pre-create it in `bootstrap.tf` with the authoritative schema:
 `type=STRING`, `flags=CR` (read-only), name `Terraform Internal ID`. The bootstrap is
 idempotent — existing EA returns 400 "already exists" which we swallow.
 
 ### 6. Import behavior is rough — design phase-2 greenfield
 
-Open issues affecting import:
+Issues filed against v2 (not re-verified on v3):
 - [#504](https://github.com/infobloxopen/terraform-provider-infoblox/issues/504) — DNS record import triggers update on next plan
 - [#324](https://github.com/infobloxopen/terraform-provider-infoblox/issues/324) — importing one `ip_allocation` rewrites all of them
 - [#313](https://github.com/infobloxopen/terraform-provider-infoblox/issues/313) — import with `enable_dns=false` broken
@@ -95,7 +96,7 @@ recipes and accept a churning first apply.
 
 ### 7. Lesser caveats worth knowing
 
-- No HTTP proxy support ([#121](https://github.com/infobloxopen/terraform-provider-infoblox/issues/121)).
+- v3 adds HTTP proxy support (`nios.proxy_url`); v2 had none ([#121](https://github.com/infobloxopen/terraform-provider-infoblox/issues/121)).
 - CIDR-vs-IP ambiguity in A records ([#494](https://github.com/infobloxopen/terraform-provider-infoblox/issues/494)) — pass explicit IPs, not CIDR refs.
 - `ipv4addr` not marked computed for dynamically allocated networks ([#496](https://github.com/infobloxopen/terraform-provider-infoblox/issues/496))
   — add `lifecycle { ignore_changes = [ipv4addr] }` if you see phantom plan drift.
@@ -105,6 +106,9 @@ recipes and accept a churning first apply.
   [#371](https://github.com/infobloxopen/terraform-provider-infoblox/issues/371)).
 
 ### 8. Watch item: `infobloxopen/terraform-provider-nios`
+
+v3 of `infobloxopen/infoblox` replaces both the legacy v2 provider and the NIOS provider
+below, so new work should target v3. The notes are kept for history.
 
 Infoblox ships a **second** provider —
 [`terraform-provider-nios`](https://github.com/infobloxopen/terraform-provider-nios) —
@@ -212,22 +216,20 @@ cp licenses.auto.tfvars.example licenses.auto.tfvars
 $EDITOR licenses.auto.tfvars
 
 # 3. Set env vars for the provider + null_resource curl:
-export NIOS_GM_URL=https://<gm-vip>
-export NIOS_USER=admin
-export NIOS_PASSWORD=<password>
-export INFOBLOX_SERVER=<gm-vip>
-export INFOBLOX_USERNAME=admin
-export INFOBLOX_PASSWORD=<password>
-export WAPI_VERSION=2.12
+export NIOS_GM_URL=https://<gm-vip>      # curl glue
+export NIOS_USER=admin                   # curl glue
+export NIOS_PASSWORD=<password>          # shared by the curl glue and the provider
+export NIOS_HOST_URL=https://<gm-vip>    # provider
+export NIOS_USERNAME=admin               # provider
+export NIOS_SSL_VERIFY=false             # provider; flip to true once a valid cert is installed
 
 # TLS for the WAPI calls (verified by default; pick one):
 export NIOS_CA_CERT=/path/to/gm-ca.pem                 # CA bundle that signed the GM cert
 # export NIOS_TLS_PINNED_PUBKEY='sha256//<base64>'     # pin the GM key instead of a CA
 # export NIOS_TLS_INSECURE=true                        # fresh grid on its self-signed cert only
 
-# 4. Configure backend + provider:
+# 4. Configure the backend (the provider block already lives in versions.tf):
 cp backend.tf.example backend.tf    # edit bucket/key
-cp providers.tf.example providers.tf
 
 # 5. Apply with serialized writes:
 terraform init
@@ -254,6 +256,35 @@ this.
 The standalone scripts in `scripts/` (`scripts/lib/secure-curl.sh`) use the same
 variables, also read `CACERT` (and `--cacert <file>` on the scripts that have the flag), and need curl 7.76 or later
 (`--fail-with-body`).
+
+## Migrating from provider v2
+
+Stacks applied with `infobloxopen/infoblox` 2.x move to v3 without recreating any Grid
+object:
+
+- `infoblox_ipv4_network` became `infoblox_network` (`cidr` became `network`).
+  `migrate-v2.tf` holds the `moved` block that carries the state across.
+- `infoblox_network_view` and `infoblox_zone_auth` kept their names; the provider upgrades
+  their state on the first plan.
+
+Steps:
+
+1. Requires Terraform >= 1.12.1 and provider >= 3.0.0 (not `3.0.0-beta`).
+2. Replace the v2 env vars: `INFOBLOX_SERVER` → `NIOS_HOST_URL` (add `https://`),
+   `INFOBLOX_USERNAME` → `NIOS_USERNAME`, `INFOBLOX_PASSWORD` → `NIOS_PASSWORD`,
+   `SSLMODE` → `NIOS_SSL_VERIFY`. Drop `WAPI_VERSION`, `CONNECT_TIMEOUT` and
+   `POOL_CONNECTIONS`; v3 has no equivalents (timeouts use `operation_timeout`).
+3. If your `providers.tf` has a `provider "infoblox"` block, delete it; `versions.tf`
+   defines the one v3 needs.
+4. `terraform init -upgrade`, then `terraform plan -parallelism=1`. Expect
+   `has moved to infoblox_network.this[...]` lines and `0 to add, 0 to change, 0 to destroy`.
+   Anything else means stop and investigate.
+5. `terraform apply -parallelism=1` to write the migrated state. Keep `migrate-v2.tf`
+   until every state that used this stack on v2 has done this.
+
+## Teardown
+
+```bash
 
 ## Teardown
 

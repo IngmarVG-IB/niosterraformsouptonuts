@@ -22,11 +22,16 @@
 # ============================================================================
 
 # --- Network views ---
+#
+# infobloxopen/infoblox v3 schema: NIOS attributes live in a `nios` block.
+# State from v2 (same type name) is upgraded in place by the provider.
 
 resource "infoblox_network_view" "this" {
   for_each = toset(var.network_views)
-  name     = each.value
-  comment  = "Managed by Terraform (stacks/grid-objects)."
+  nios = {
+    name    = each.value
+    comment = "Managed by Terraform (stacks/grid-objects)."
+  }
 
   depends_on = [null_resource.terraform_internal_id_ea]
 }
@@ -35,26 +40,28 @@ resource "infoblox_network_view" "this" {
 
 resource "infoblox_zone_auth" "this" {
   for_each = var.auth_zones
-  fqdn     = each.key
-  view     = each.value.view
-  comment  = each.value.comment
+  nios = {
+    fqdn    = each.key
+    view    = each.value.view
+    comment = each.value.comment
+  }
 
   depends_on = [null_resource.terraform_internal_id_ea]
 }
 
 # --- IPv4 networks (DHCP / IPAM) ---
+#
+# v3 renamed infoblox_ipv4_network -> infoblox_network and cidr -> network.
+# migrate-v2.tf moves existing v2 state across; no object is recreated.
 
-resource "infoblox_ipv4_network" "this" {
-  for_each     = var.ipv4_networks
-  cidr         = each.key
-  network_view = each.value.view
-  comment      = each.value.comment
+resource "infoblox_network" "this" {
+  for_each = var.ipv4_networks
+  nios = {
+    network      = each.key
+    network_view = each.value.view
+    comment      = each.value.comment
+  }
 
-  # Dynamically-allocated networks may compute ipv4addr at apply time; the
-  # provider has marked some fields non-computed historically (issues #271,
-  # #496). If you start seeing phantom plan-time drift on these objects,
-  # lifecycle { ignore_changes = [ipv4addr] }.
-  #
   # network_view is a plain string, so without the explicit dependency Terraform
   # may create a network before its view ("Network View <name> not found") or
   # delete the view, and with it its networks, first.
