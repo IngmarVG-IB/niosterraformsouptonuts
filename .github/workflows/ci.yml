@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 # Read-only: CI never writes to the repo or packages.
 permissions:
