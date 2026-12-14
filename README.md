@@ -1,5 +1,7 @@
 # niosterraformsouptonuts
 
+[![ci](https://github.com/IngmarVG-IB/niosterraformsouptonuts/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/IngmarVG-IB/niosterraformsouptonuts/actions/workflows/ci.yml)
+
 Soup-to-nuts Terraform for deploying **Infoblox NIOS 9.0.8+** grids across
 cloud and hypervisor platforms. Common vNIOS / NIOS deployment best
 practices are encoded as Terraform guardrails —
