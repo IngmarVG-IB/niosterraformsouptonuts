@@ -237,9 +237,11 @@ tourniquet access check --inventory "$INV" --grid upgrade-lab
 tourniquet assess --upgrade-to "$TARGET" --inventory "$INV" --grid upgrade-lab
 tourniquet upgrade --to "$TARGET" --dry-run --inventory "$INV" --grid upgrade-lab \
   --image-sha256 <the SHA-256 from the download portal>
+#    The dry run names every acknowledgement. --ack-all-shown gives them all, the members left out included,
+#    except the lab declaration's own key, which is named (only a 9.0.9 target asks for it).
 tourniquet upgrade --to "$TARGET" --inventory "$INV" --grid upgrade-lab \
   --image-sha256 <the SHA-256 from the download portal> \
-  --ack "$(cat ~/lab/lab-offline-acks.txt),<the keys the dry run listed>"
+  --ack-all-shown --ack "$(cat ~/lab/lab-grid-ack.txt)"
 
 # 6. Throw the lab away.
 terraform -chdir=stacks/upgrade-lab destroy -var lab_network_is_isolated=true
@@ -316,13 +318,16 @@ These are the differences between the lab copy and production, together with the
 Grid Master's own address and the temporary licenses. Everything else is as the
 backup has it.
 
-It writes three files to `--out-dir`:
+It writes four files to `--out-dir`:
 
 - `tourniquet-lab.yaml`: a Tourniquet inventory for the lab grid, with every
   member that has no lab VM under `offline_members`;
 - `lab-offline-members.txt`: those members, one per line;
-- `lab-offline-acks.txt`: their `excluded-offline-<member>` acknowledgement
-  keys, comma-separated, for `--ack`.
+- `lab-grid-ack.txt`: the acknowledgement key of the lab declaration,
+  `lab-grid-<the grid's name>`, for `--ack` on an upgrade to 9.0.9;
+- `lab-hotfix-acks.txt`: the `excluded-offline-<member>` keys, comma-separated,
+  that a **hotfix** applied in the lab asks for, one per member left out. An
+  upgrade does not use them: its own member keys come with `--ack-all-shown`.
 
 If a fix-up fails the script says which, goes on with the rest and exits 1. Fix
 the cause and run it again with `--skip-restore`: it only repeats what is not
@@ -342,9 +347,10 @@ Two things are specific to the lab:
   and let the run adopt it, as Tourniquet's upgrade guide recommends for 9.x
   images.
 - **Members without a lab VM** are declared offline in the inventory, and each
-  needs its own acknowledgement. That is what `lab-offline-acks.txt` is for.
-  The run then ends "completed with exclusions" (exit 22), which is the
-  expected result in a downscaled lab.
+  has its own acknowledgement in the plan. For an upgrade `--ack-all-shown`
+  gives them with the plan's other keys; the dry run lists every one. The run
+  then ends "completed with exclusions" (exit 22), which is the expected
+  result in a downscaled lab.
 - **A target of 9.0.9 needs the lab declaration.** For a release that carries
   the new signing itself (9.0.9 in Tourniquet's catalog), Tourniquet refuses
   members declared offline: a member left out keeps the Grid Master in mixed
@@ -354,7 +360,10 @@ Two things are specific to the lab:
   Tourniquet's app the "This Grid is a lab" box that the Review step offers
   under the offline members. The upgrade then runs, and the plan and the run carry a notice that the lab stays in
   mixed encryption and that the Grid Master's own change after the last
-  member is not rehearsed. `lab-restore-backup.sh` writes `lab: true` into
+  member is not rehearsed. The declaration has its own acknowledgement,
+  `lab-grid-<the grid's name>`, which `--ack-all-shown` and `--yes` never give:
+  name it with `--ack` (`lab-grid-ack.txt` holds it; in the app, type the
+  grid's name next to the box). `lab-restore-backup.sh` writes `lab: true` into
   `tourniquet-lab.yaml` when the Tourniquet on the jump host accepts the key,
   and says so in its summary. A Tourniquet without the lab declaration
   refuses the upgrade to 9.0.9 in a downscaled lab; targets of 9.1.0 and 9.2.0
