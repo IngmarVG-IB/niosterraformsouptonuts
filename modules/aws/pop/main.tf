@@ -6,6 +6,18 @@
 resource "random_password" "admin" {
   length  = 24
   special = true
+  # NIOS 9.2.0 rejects cloud-init admin passwords without at least one
+  # lower, upper, digit and symbol, with symbols from !@#$%^&*(); 9.0.9
+  # asks for 16+ characters on the next change. ignore_changes keeps these
+  # newer settings from replacing (rotating) passwords already generated.
+  min_lower        = 1
+  min_upper        = 1
+  min_numeric      = 1
+  min_special      = 1
+  override_special = "!@#$%^&*()"
+  lifecycle {
+    ignore_changes = [min_lower, min_upper, min_numeric, min_special, override_special]
+  }
 }
 
 resource "random_password" "grid_shared_secret" {
@@ -20,7 +32,7 @@ locals {
   # HA save). The data subnets have no internet route without NAT, so the
   # POP adds interface endpoints in the HA pair's AZ. com.amazonaws.iam only
   # exists in us-east-1; other regions need NAT (enable_nat_gateway) for it.
-  cloud_api_endpoint_iam = var.enable_cloud_api_endpoints && data.aws_region.current.name == "us-east-1"
+  cloud_api_endpoint_iam = var.enable_cloud_api_endpoints && data.aws_region.current.region == "us-east-1"
 }
 
 module "vpc" {

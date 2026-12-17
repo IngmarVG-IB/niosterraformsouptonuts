@@ -34,7 +34,7 @@ rationale behind each guardrail.
 | KVM / libvirt       | **implemented** — grid_node + pop composite via `dmacvicar/libvirt` | `modules/kvm/pop`, `modules/kvm/grid_node` |
 | VMware ESXi         | **implemented** — grid_node via `hashicorp/vsphere` (clone-from-template, guestinfo cloud-init) | `modules/vmware/grid_node` |
 | Azure               | **implemented** — grid_node via `hashicorp/azurerm` (marketplace / custom-image; HA via Managed Identity + floating secondary IP) | `modules/azure/grid_node` |
-| GCP                 | **implemented** — grid_node via `hashicorp/google` (2 NICs, no HA, no reporting per platform constraints) | `modules/gcp/grid_node` |
+| GCP                 | **implemented** — grid_node via `hashicorp/google` (N4/N1 sizing; HA pair from NIOS 9.0.4 via a third NIC + alias-IP VIP and `gcp/ha_iam`; reporting from 9.2.0) | `modules/gcp/grid_node`, `modules/gcp/ha_iam` |
 | OCI                 | **implemented** — grid_node + networking + pop composite + backup_oss via `oracle/oci` (VM.Standard3.Flex; dual-stack IPv4/IPv6; multi-segment LAN1; OCI OSS backup bucket + IAM) | `modules/oci/pop` (composite), `modules/oci/grid_node`, `modules/oci/networking`, `modules/oci/backup_oss` |
 | Microsoft Hyper-V   | **implemented** — grid_node via `taliesins/hyperv` (Gen 2 VM, static memory, cidata ISO bootstrap) | `modules/hyperv/grid_node` |
 | Nutanix AHV         | **implemented** — grid_node via `nutanix/nutanix` (Prism image clone + cloud-init) | `modules/nutanix/grid_node` |
@@ -130,7 +130,7 @@ There is no in-place VM conversion for vNIOS — every platform move is a clean
 0. **Pre-flight (any-to-any):** [`examples/migration-preflight`](examples/migration-preflight/)
    (wrapping [`modules/migration_compat`](modules/migration_compat/)) checks a
    grid template against any target platform and **hard-fails with fixes** if
-   the target can't host it (e.g. GCP has no HA/reporting; Azure has no DHCP).
+   the target can't host it (e.g. GCP reporting needs NIOS 9.2.0; Azure has no DHCP).
    Provider-free — `terraform plan`, no infra touched. See
    [docs/migration-compatibility.md](docs/migration-compatibility.md).
 1. [`scripts/export-grid-template.sh`](scripts/export-grid-template.sh) reads a

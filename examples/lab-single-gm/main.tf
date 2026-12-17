@@ -6,8 +6,8 @@
 terraform {
   required_version = ">= 1.6.0"
   required_providers {
-    aws    = { source = "hashicorp/aws", version = ">= 5.40.0" }
-    random = { source = "hashicorp/random", version = ">= 3.6.0" }
+    aws    = { source = "hashicorp/aws", version = ">= 6.0.0, < 7.0.0" }
+    random = { source = "hashicorp/random", version = ">= 3.6.0, < 4.0.0" }
   }
 }
 
@@ -51,6 +51,18 @@ variable "licensing_mode" {
 resource "random_password" "admin" {
   length  = 24
   special = true
+  # NIOS 9.2.0 rejects cloud-init admin passwords without at least one
+  # lower, upper, digit and symbol, with symbols from !@#$%^&*(); 9.0.9
+  # asks for 16+ characters on the next change. ignore_changes keeps these
+  # newer settings from replacing (rotating) passwords already generated.
+  min_lower        = 1
+  min_upper        = 1
+  min_numeric      = 1
+  min_special      = 1
+  override_special = "!@#$%^&*()"
+  lifecycle {
+    ignore_changes = [min_lower, min_upper, min_numeric, min_special, override_special]
+  }
 }
 
 resource "random_password" "grid_shared_secret" {

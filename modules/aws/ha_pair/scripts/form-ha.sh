@@ -110,6 +110,24 @@ wapi() {
 
 resp_excerpt() { head -c 400 "$tmp/resp" | tr '\n' ' '; }
 
+# NIOS 9.0.9+ locks a local admin after 5 failed logins and, by default,
+# never unlocks it. A wrong password must stop the polling loops after a
+# couple of 401s instead of retrying until the timeout and locking the
+# account. Two are allowed in case WAPI answers before cloud-init has set
+# the admin password on first boot.
+AUTH_FAILS=0
+auth_guard() { # LABEL
+    if [ "$HTTP_CODE" = "401" ]; then
+        AUTH_FAILS=$((AUTH_FAILS + 1))
+        if [ "$AUTH_FAILS" -ge 2 ]; then
+            log "$1: WAPI rejected the admin credentials (HTTP 401) $AUTH_FAILS times; stopping before NIOS locks the account (5 failures, Never Unlock on 9.0.9+)"
+            return 1
+        fi
+    else
+        AUTH_FAILS=0
+    fi
+}
+
 # Poll WAPI over HTTPS (never TCP 22: repeated SSH connects make NIOS drop
 # SSH from that source for minutes).
 wait_wapi() {
@@ -121,6 +139,7 @@ wait_wapi() {
             return 0
         fi
         now="curl rc=$CURL_RC http=$HTTP_CODE $(head -c 160 "$tmp/err" | tr '\n' ' ')"
+        auth_guard "$label ($host)" || return 1
         if [ "$CURL_RC" -eq 60 ] || [ "$CURL_RC" -eq 35 ] && [ "$TLS_INSECURE" != "true" ] && grep -qi certificate "$tmp/err"; then
             log "$label ($host): TLS verification failed: $now"
             log "set wapi_ca_cert_file, or wapi_tls_insecure = true for the first-boot self-signed certificate"
@@ -220,6 +239,7 @@ wait_pair() { # GM HOST_NAME
     local gm=$1 host=$2 deadline=$(( $(date +%s) + JOIN_TIMEOUT )) last="" now
     while :; do
         wapi GET "$gm" "member?host_name=$host&_return_fields=host_name,enable_ha,node_info"
+        auth_guard "pair $host" || return 1
         if [ "$CURL_RC" -eq 0 ]; then
             now=$(jq -r '[.[0].node_info[]? | "\(.ha_status // "-")/\([.service_status[]? | select(.service == "NODE_STATUS") | .status][0] // "-")"] | join(" ")' "$tmp/resp")
             if jq -e '[.[0].node_info[]?] as $n | ($n | length) == 2

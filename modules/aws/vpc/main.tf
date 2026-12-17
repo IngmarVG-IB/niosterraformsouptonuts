@@ -2,7 +2,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = ">= 5.40.0"
+      version = ">= 6.0.0, < 7.0.0"
     }
   }
 }
@@ -185,7 +185,7 @@ data "aws_region" "current" {}
 locals {
   endpoint_azs = length(var.interface_endpoint_azs) > 0 ? var.interface_endpoint_azs : var.availability_zones
   interface_endpoints = merge(
-    var.enable_ec2_interface_endpoint ? { ec2 = "com.amazonaws.${data.aws_region.current.name}.ec2" } : {},
+    var.enable_ec2_interface_endpoint ? { ec2 = "com.amazonaws.${data.aws_region.current.region}.ec2" } : {},
     var.enable_iam_interface_endpoint ? { iam = "com.amazonaws.iam" } : {},
   )
 }
@@ -220,8 +220,8 @@ resource "aws_vpc_endpoint" "interface" {
 
   lifecycle {
     precondition {
-      condition     = each.key != "iam" || data.aws_region.current.name == "us-east-1"
-      error_message = "enable_iam_interface_endpoint: com.amazonaws.iam is only offered in us-east-1. In ${data.aws_region.current.name}, give the data subnets an egress path to iam.amazonaws.com (enable_nat_gateway) instead."
+      condition     = each.key != "iam" || data.aws_region.current.region == "us-east-1"
+      error_message = "enable_iam_interface_endpoint: com.amazonaws.iam is only offered in us-east-1. In ${data.aws_region.current.region}, give the data subnets an egress path to iam.amazonaws.com (enable_nat_gateway) instead."
     }
     precondition {
       condition     = alltrue([for az in local.endpoint_azs : contains(var.availability_zones, az)])

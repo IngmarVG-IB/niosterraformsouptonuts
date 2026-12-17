@@ -139,7 +139,7 @@ variable "licensing_mode" {
 }
 
 variable "metadata_http_tokens" {
-  description = "IMDS token mode (NIOS 9.0.x = \"optional\"; 9.1.0+ = \"required\")."
+  description = "IMDS token mode. NIOS 9.0.x (9.0.9 included) = \"optional\". NIOS 9.1.0 added IMDSv2 support for AWS HA, so \"required\" is an option from 9.1.0."
   type        = string
   default     = "optional"
 }

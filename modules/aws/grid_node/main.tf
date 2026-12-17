@@ -1,6 +1,6 @@
 terraform {
   required_providers {
-    aws = { source = "hashicorp/aws", version = ">= 5.40.0" }
+    aws = { source = "hashicorp/aws", version = ">= 6.0.0, < 7.0.0" }
   }
 }
 
@@ -30,7 +30,7 @@ locals {
   }
 
   # Root EBS floor. Every image in both Marketplace NIOS 9.x listings (BYOL
-  # and PAYG, 9.0.6 .. 9.1.0, checked with describe-images in us-east-1,
+  # and PAYG, 9.0.6 .. 9.1.0 and 9.0.9, checked with describe-images in us-east-1,
   # us-west-2 and eu-west-1) ships a 500 GB root snapshot, and EC2 refuses a
   # root volume smaller than its snapshot, so 500 GB is both the default and
   # the minimum. Larger is allowed (e.g. reporting, long log retention).

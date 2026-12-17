@@ -17,7 +17,7 @@ Summary of the open issues and quirks that shaped this stack. Read before editin
 
 ### 1. No first-class license resource exists
 
-`infobloxopen/terraform-provider-infoblox` v2.13.0 (the current stable) does **not** ship
+`infobloxopen/terraform-provider-infoblox` v2.13.0 (the current stable v2; v3 is in beta, see §8) does **not** ship
 `infoblox_license`, `infoblox_member_license`, or `grid_license_pool` resources.
 [Provider issue #191](https://github.com/infobloxopen/terraform-provider-infoblox/issues/191)
 has tracked this since Jan 2022 with no movement. Other conspicuous absences:
@@ -104,28 +104,39 @@ recipes and accept a churning first apply.
 - HA deploy resources for AWS/Azure requested but not shipped ([#364](https://github.com/infobloxopen/terraform-provider-infoblox/issues/364),
   [#371](https://github.com/infobloxopen/terraform-provider-infoblox/issues/371)).
 
-### 8. Watch item: `infobloxopen/terraform-provider-nios`
+### 8. Watch item: Infoblox Provider v3 (replaces both `infoblox` v2 and `nios`)
 
-Infoblox ships a **second** provider —
-[`terraform-provider-nios`](https://github.com/infobloxopen/terraform-provider-nios) —
-built on a newer Go client (`infoblox-nios-go-client`). It advertises resource categories
-(`GRID`, `ACL`, `DISCOVERY`, `NOTIFICATION`, `SMARTFOLDER`) the older provider lacks.
+**As of 2026-12-17 (last review):**
 
-**As of 2026-06 (last review):**
-- Now at **v2.0.0 (Apr 20, 2026)**, up from v1.1.0 (Dec 2025).
-- v2.0.0 raised its NIOS floor to **≥ 9.1.0** (v1.x required 9.0.6). This stack targets
-  9.0.8, so a migration would also require bumping the grid baseline.
-- `grid_member`, `grid_extensibleattributedef`, and `grid_upgradegroup` now exist — these
-  could eventually replace the `bootstrap.tf` EA glue and the upgrade-group automation.
-- **Still no first-class license resource** in either provider (no `grid_license*` in nios
-  `docs/resources`; infoblox issue #191 unmoved). The curl glue in `main.tf` stays until
-  that lands.
-- Infoblox earned [Terraform Partner Premier status](https://www.infoblox.com/blog/company/infoblox-earns-terraform-partner-premier-status-for-nios-provider/)
-  (May 2026) for the NIOS provider, adding SBOM + Terraform Search support.
+- **`infobloxopen/infoblox` v3.0.0-beta (Oct 13, 2026)** is a single provider for NIOS and
+  Universal DDI. It replaces the legacy `infoblox` v2.x this stack uses, the
+  [`infobloxopen/nios`](https://github.com/infobloxopen/terraform-provider-nios) provider
+  and the BloxOne provider. **GA is planned for January 2027.** It's built on
+  `infoblox-nios-go-client` and needs NIOS 9.0.6+ (WAPI 2.13.6).
+- **It's a breaking change.** Resources are renamed and their attributes move into a `nios`
+  block; credentials move into a `nios { host_url, username, password }` provider block.
+  State can't be upgraded in place, so every resource is removed from state and imported
+  again. The import re-stamps the `Terraform Internal ID` EA. Our three resources map as
+  `infoblox_network_view` → `infoblox_network_view`, `infoblox_ipv4_network` →
+  `infoblox_network`, and `infoblox_zone_auth` → `infoblox_zone_auth`
+  ([object mapping](https://github.com/infobloxopen/terraform-provider-infoblox/blob/v3.0.0-beta/docs/guides/object-mapping.md),
+  [migration guide](https://github.com/infobloxopen/terraform-provider-infoblox/blob/v3.0.0-beta/MIGRATION.md)).
+- **What it would replace here:** `infoblox_extensible_attribute_def` (the `bootstrap.tf` EA
+  glue) and `infoblox_upgrade_group` (the upgrade-group curl calls). It also adds
+  `ssl_verify` / `ca_cert_file` / `ca_cert_pem`, so TLS can be verified on the provider's own
+  calls, plus retries with backoff and `nios.proxy_url`, which closes #121. For
+  `stacks/uddi-integration`, it adds UDDI resources and NIOS-through-Portal passthrough
+  (`uddi.enable_nios_passthru`).
+- **Still no first-class license resource** (issue #191 unmoved), so the license curl glue
+  in `main.tf` stays either way.
+- The `nios` provider's last releases are v2.1.0 (Jul 2026, NIOS ≥ 9.1.0) and v1.2.1
+  (Nov 2026, NIOS ≥ 9.0.6). With v3 replacing it, it's no longer a migration target.
+- v2.13.0 is still the newest v2 release. The `< 3.0.0` ceiling in `versions.tf` keeps
+  `terraform init` off the beta and the GA.
 
-**Status:** not a drop-in replacement — different resource names, different schemas, higher
-NIOS floor. Treat as experimental; **next revisit ~2026-12.** The migration trigger ("license
-+ member resources stabilize") is half met: `grid_member` landed, license resource has not.
+**Status:** don't migrate on the beta. Plan the move once v3.0.0 GA ships (expected
+January 2027): rename the three resources, swap the EA and upgrade-group glue for
+resources, then remove/import state. **Next revisit: at v3.0.0 GA.**
 
 ## FLEX Grid Activation (expert path)
 

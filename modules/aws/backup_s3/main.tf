@@ -1,6 +1,6 @@
 terraform {
   required_providers {
-    aws = { source = "hashicorp/aws", version = ">= 5.40.0" }
+    aws = { source = "hashicorp/aws", version = ">= 6.0.0, < 7.0.0" }
   }
 }
 
@@ -108,6 +108,6 @@ resource "aws_secretsmanager_secret_version" "backup_creds" {
     access_key_id     = aws_iam_access_key.backup.id
     secret_access_key = aws_iam_access_key.backup.secret
     bucket            = aws_s3_bucket.this.bucket
-    region            = data.aws_region.current.name
+    region            = data.aws_region.current.region
   })
 }

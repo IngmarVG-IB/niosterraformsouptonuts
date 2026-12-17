@@ -99,7 +99,7 @@ variable "ami_source" {
 }
 
 variable "nios_version_prefix" {
-  description = "AMI name-filter prefix for NIOS version (e.g. \"9.0\" pins any 9.0.x). NIOS < 9.0.4 does NOT support HA in the cloud; NIOS < 9.0.8 is missing IMDSv2 support, DNS Infrastructure Protection rename, and the Trinzic X6 reporting sizing. Stay on 9.0.8+ unless you have a specific reason."
+  description = "AMI name-filter prefix for NIOS version (e.g. \"9.0\" pins any 9.0.x). NIOS < 9.0.4 does NOT support HA in the cloud; NIOS < 9.0.8 is missing the DNS Infrastructure Protection rename and the Trinzic X6 reporting sizing. \"9.0\" is the LTS train (9.0.9 as of Dec 2026); \"9.1\" also has Marketplace images. No 9.2 image is in either Marketplace listing yet (checked 2026-12-17)."
   type        = string
   default     = "9.0"
   validation {
@@ -219,7 +219,7 @@ variable "allow_user_data_replacement" {
 }
 
 variable "metadata_http_tokens" {
-  description = "IMDS token mode. NIOS 9.0.x requires \"optional\" (IMDSv1). Switch to \"required\" on 9.1.0+."
+  description = "IMDS token mode. Keep \"optional\" (IMDSv1) on NIOS 9.0.x, 9.0.9 included. The NIOS 9.1.0 notes add IMDSv2 support for AWS HA pairs; IMDSv2-only on a standalone node is not documented, so test before setting \"required\"."
   type        = string
   default     = "optional"
   validation {

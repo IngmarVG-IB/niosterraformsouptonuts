@@ -29,15 +29,14 @@ module "compat" {
 }
 ```
 
-A `terraform plan` on the above (target `gcp`) hard-fails with:
+A `terraform plan` on the above (target `gcp`, NIOS 9.0.8) hard-fails with:
 
 ```
 Incompatible migration to 'gcp':
-  - gm-a (ha_enabled): target 'gcp' has no NIOS HA support. FIX: set ha_enabled=false and use protocol-level redundancy ...
-  - rpt-a (reporting): target 'gcp' does not support the reporting role. FIX: host the reporting member on a supporting platform ...
+  - rpt-a (reporting): 'gcp' reporting requires NIOS >= 9.2.0, but nios_version=9.0.8. FIX: target NIOS >= 9.2.0, or host the reporting member on another platform.
 ```
 
-Switch `target_platform` to `proxmox` and it passes.
+Set `nios_version = "9.2.0"` or switch `target_platform` to `proxmox` and it passes.
 
 ## Capability matrix (what it checks)
 
@@ -47,15 +46,15 @@ Switch `target_platform` to `proxmox` and it passes.
 | hyperv | VRRP (L2) | ✔ | ✔ | **not recommended** (`allow_hyperv_gm`) | disable dyn-mem; boot delay |
 | aws | cloud (≥9.0.4) | ✔ | relay only | ✔ | ARM shapes unsupported |
 | azure | cloud (≥9.0.4) | ✔ | **no DHCP** | ✔ | premium SSD |
-| oci | cloud | ✔ | relay only | ✔ | 500 GB boot vol |
-| gcp | **none** | **no** | **no** (relay to on-prem only) | ✔ (no HA) | no anycast |
+| oci | cloud (≥9.1.0) | ✔ | relay only | ✔ | 500 GB boot vol |
+| gcp | cloud (≥9.0.4) | ≥9.2.0 | **no** (relay to on-prem only) | ✔ | no anycast; HA needs three VPCs |
 
 Full rationale + the fix for every blocker: [docs/migration-compatibility.md](../../docs/migration-compatibility.md).
 
 ## Inputs / outputs
 
 Inputs: `target_platform` (required), `members` (required), `source_platform`,
-`nios_version` (default `9.0.8`), `allow_hyperv_gm` (default `false`).
+`nios_version` (default `9.0.8`; gates cloud HA and GCP reporting), `allow_hyperv_gm` (default `false`).
 
 Outputs: `compatible` (bool), `violations` (list of blocker+fix strings),
 `advisories` (list), `summary` (formatted report).

@@ -2,6 +2,13 @@
 
 ## The limitation
 
+> **NIOS 9.2.0 changes this.** The 9.2.0 release notes (New Features) add a WAPI
+> option, `use_mgmt_port`, for joining a member over its MGMT interface. On 9.2.0+
+> that should replace the SSH workaround below. This repo hasn't been updated for it
+> yet: check the exact function and fields in the 9.2.0 WAPI reference (WAPI 2.15),
+> because `/wapi/v2.12` won't expose them. Everything below still applies to 9.0.x
+> (9.0.9 included) and 9.1.x.
+
 NIOS WAPI's `grid` object offers a `join` function
 (`POST /wapi/v2.13/grid?_function=join`) — but it has **no `use_mgmt_port` flag**.
 `join` only joins a new member via its **LAN1** interface.
