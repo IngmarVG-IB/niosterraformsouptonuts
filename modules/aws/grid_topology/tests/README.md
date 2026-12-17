@@ -18,6 +18,7 @@ Expected output:
 modules/aws/grid_topology/tests/grid_topology.tftest.hcl... pass
   run "ha_gm_plus_gmc_plus_members_passes"... pass
   run "lab_single_gm_no_gmc_passes_with_opt_out"... pass
+  run "non_ha_gm_with_one_gmc_warns"... pass
   run "non_ha_gm_without_gmc_fails"... pass
   run "te4015_gm_over_250_members_fails"... pass
   run "reporting_cluster_heterogeneity_fails"... pass

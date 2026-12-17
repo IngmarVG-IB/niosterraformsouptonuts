@@ -92,9 +92,11 @@ check "gmc_placement_different_az" {
   }
 }
 
+# Zero GMCs on a non-HA GM is the hard precondition above; this soft warning
+# covers the one-GMC case only, so a bad topology isn't reported twice.
 check "gm_ha_or_multiple_gmc" {
   assert {
-    condition     = var.allow_no_gmc || var.ha_gm_enabled || length(local.gmc_nodes) >= 2
+    condition     = var.allow_no_gmc || var.ha_gm_enabled || length(local.gmc_nodes) != 1
     error_message = "Non-HA GM with only one GMC is a fragile design. Infoblox best practice: either run an HA GM pair, or provide at least 2 GMCs for DR redundancy. Current: ha_gm_enabled=${var.ha_gm_enabled}, gmc_count=${length(local.gmc_nodes)}. Suppress with allow_no_gmc=true for labs."
   }
 }
