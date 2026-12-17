@@ -31,7 +31,7 @@
 # It talks to the lab Grid Master only. It never contacts production.
 # A fix-up that fails is reported and the rest still run; the exit code is 1.
 #
-# Requires curl 7.76+, jq, and terraform unless --plan is given.
+# Requires curl 7.76+, jq, python3, and terraform unless --plan is given.
 # ============================================================================
 set -euo pipefail
 
@@ -134,6 +134,7 @@ FAILED=0
 fail() { echo "FAILED: $*" >&2; FAILED=1; }
 
 command -v jq >/dev/null 2>&1   || die "jq is required"
+command -v python3 >/dev/null 2>&1 || die "python3 is required"
 command -v curl >/dev/null 2>&1 || die "curl is required"
 
 if [ "${CONFIRM_ISOLATED}" != true ]; then
@@ -513,18 +514,15 @@ cp "${offline}" "${OUT_DIR}/lab-offline-members.txt"
 # key of the lab declaration (lab-grid-<grid>), which names the Grid it is given for. A hotfix asks for one key
 # per member left out (excluded-offline-<member>).
 lab_ack_key() {
-    # As Tourniquet builds it: the Grid's name in lower case, anything but letters and digits a hyphen; a long
-    # name is cut and told apart by a digest of the whole name.
-    local name=$1 slug digest
-    slug="$(printf '%s' "${name}" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')"
-    [ -n "${slug}" ] || slug=grid
-    if [ "${#slug}" -gt 32 ]; then
-        if command -v sha1sum >/dev/null 2>&1; then digest="$(printf '%s' "${name}" | sha1sum | cut -c1-6)"
-        else digest="$(printf '%s' "${name}" | shasum | cut -c1-6)"
-        fi
-        slug="$(printf '%s' "${slug:0:25}" | sed -E 's/-+$//')-${digest}"
-    fi
-    printf 'lab-grid-%s\n' "${slug}"
+    # As Tourniquet builds it (upgrade/planner.py lab_ack_key): the Grid's own name in lower case, anything but
+    # letters and digits a hyphen, cut to 25 characters, then six hex digits of a digest of the exact name. The
+    # same few lines of Python, so that a name with letters outside ASCII gives the same key here as there.
+    python3 -I -c '
+import hashlib, re, sys
+name = sys.argv[1]
+slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:25].rstrip("-") or "grid"
+print(f"lab-grid-{slug}-{hashlib.sha1(name.encode()).hexdigest()[:6]}")
+' "$1"
 }
 lab_ack_key "${grid_name}" > "${OUT_DIR}/lab-grid-ack.txt"
 sed 's/^/excluded-offline-/' "${offline}" | paste -sd, - > "${OUT_DIR}/lab-hotfix-acks.txt"

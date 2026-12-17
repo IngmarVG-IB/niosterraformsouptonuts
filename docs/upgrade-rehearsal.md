@@ -324,7 +324,8 @@ It writes four files to `--out-dir`:
   member that has no lab VM under `offline_members`;
 - `lab-offline-members.txt`: those members, one per line;
 - `lab-grid-ack.txt`: the acknowledgement key of the lab declaration,
-  `lab-grid-<the grid's name>`, for `--ack` on an upgrade to 9.0.9;
+  `lab-grid-<the grid's name>-<6 hex digits>` as Tourniquet's plan prints it,
+  for `--ack` on an upgrade to 9.0.9;
 - `lab-hotfix-acks.txt`: the `excluded-offline-<member>` keys, comma-separated,
   that a **hotfix** applied in the lab asks for, one per member left out. An
   upgrade does not use them: its own member keys come with `--ack-all-shown`.
@@ -361,7 +362,8 @@ Two things are specific to the lab:
   under the offline members. The upgrade then runs, and the plan and the run carry a notice that the lab stays in
   mixed encryption and that the Grid Master's own change after the last
   member is not rehearsed. The declaration has its own acknowledgement,
-  `lab-grid-<the grid's name>`, which `--ack-all-shown` and `--yes` never give:
+  `lab-grid-<the grid's name>-<6 hex digits>`, which `--ack-all-shown` and
+  `--yes` never give:
   name it with `--ack` (`lab-grid-ack.txt` holds it; in the app, type the
   grid's name next to the box). `lab-restore-backup.sh` writes `lab: true` into
   `tourniquet-lab.yaml` when the Tourniquet on the jump host accepts the key,
