@@ -8,6 +8,29 @@ disk for IB-V5005, and delivers `#infoblox-config` via AHV's
 Pairs with `docs/grid_node_contract.md` — same required inputs and outputs
 as AWS / VMware / Proxmox / KVM / OCI / Azure / GCP.
 
+## Provider and platform requirements
+
+- Provider: `nutanix/nutanix` `>= 2.0.0, < 3.0.0`. The provider endpoint
+  must be **Prism Central**.
+- Supported platform versions, per the provider's compatibility matrix:
+  - provider 2.5.x (what a fresh `terraform init` selects): **Prism
+    Central pc7.5 or later and AOS 7.5.1 or later**.
+  - provider 2.4.x: pc7.5 or later and AOS 7.5 or later. Provider 2.3.x:
+    pc7.3 or later and AOS 7.3.
+  - provider 2.0.0 to 2.2.x: Prism Central pc2024.3 or later and AOS 7.0
+    or later.
+
+  Older Prism Central releases (pc2023.x and earlier) are supported only
+  by provider 1.9.x. If you are still on one of them, upgrade Prism Central
+  and AOS before you take this module version.
+- The module still uses the legacy v3-API resources (`nutanix_virtual_machine`,
+  `data.nutanix_image`, `data.nutanix_cluster`). Provider 2.x keeps them
+  unchanged. The `_v2` (v4-API) equivalents are separate resources, and
+  switching to them would replace every VM. Nutanix has announced that the
+  v3-based resources will be deprecated in a provider release planned for
+  Q4 CY2026. Plan a migration to `nutanix_virtual_machine_v2` before the
+  next provider major version.
+
 ## One-shot prerequisites
 
 1. **Register the vNIOS qcow2 in Prism's image service** (Prism Central →

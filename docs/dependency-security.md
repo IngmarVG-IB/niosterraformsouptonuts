@@ -28,13 +28,13 @@ the pattern the repo already documents for infoblox
 | null | hashicorp/null | Official | `>= 3.2.0, < 4.0.0` |
 | local | hashicorp/local | Official | `>= 2.5.1, < 3.0.0` |
 | google | hashicorp/google | Official | `>= 8.0.0, < 9.0.0` |
-| azurerm | hashicorp/azurerm | Official | `>= 4.0.0, < 5.0.0` |
-| kubernetes | hashicorp/kubernetes | Official | `>= 2.25.0, < 3.0.0` |
+| azurerm | hashicorp/azurerm | Official | `>= 5.0.0, < 6.0.0` |
+| kubernetes | hashicorp/kubernetes | Official | `>= 3.0.0, < 4.0.0` |
 | vsphere | hashicorp/vsphere | Official | `>= 2.7.0, < 3.0.0` |
 | oci | oracle/oci | Official (Oracle) | `>= 10.0.0, < 11.0.0` |
 | infoblox | infobloxopen/infoblox | Partner (Infoblox) | `>= 2.11.0, < 3.0.0` |
-| nutanix | nutanix/nutanix | Partner (Nutanix) | `>= 1.9.5, < 2.0.0` |
-| openstack | terraform-provider-openstack/openstack | Partner/community | `>= 1.53.0, < 2.0.0` |
+| nutanix | nutanix/nutanix | Partner (Nutanix) | `>= 2.0.0, < 3.0.0` |
+| openstack | terraform-provider-openstack/openstack | Partner/community | `>= 3.0.0, < 4.0.0` |
 | hyperv | taliesins/hyperv | Community | `>= 1.2.1, < 2.0.0` |
 | **proxmox** | **bpg/proxmox** | **Community (0.x)** | `>= 0.55.0, < 1.0.0` |
 | **libvirt** | **dmacvicar/libvirt** | **Community (0.x)** | `>= 0.7.6, < 0.9.0` |
@@ -83,9 +83,25 @@ Where the public registry sits today, and what it means for the pins above:
   `data.aws_region.*.name` → `.region`. The oci v6–v10 majors removed services
   this repo doesn't use (service mesh, OS Management, distributed database,
   capacity management). google moved with the GCP HA / reporting work.
-- **Still a major behind, not yet reviewed:** azurerm (4 → 5.x), kubernetes
-  (2 → 3.x), nutanix (1 → 2.x, a v4-API rewrite), openstack (1 → 3.x). Their
-  ceilings hold the modules on the older majors until each one is checked.
+- **azurerm v5, kubernetes v3, nutanix v2, openstack v3** (moved Dec 2026, validated
+  against 5.16.0 / 3.6.0 / 2.5.1 / 3.6.0). None needed a code change in its module;
+  what changes is outside the module or in behaviour:
+  - **azurerm 5:** the root provider block must change. 5.0 no longer registers
+    resource providers by default (set `resource_provider_registrations = "legacy"`
+    or list them), removes `skip_provider_registration`, and moves
+    `enhanced_validation` under `features`, where it's off by default.
+  - **kubernetes 3:** `modules/openshift/grid_node` uses only `kubernetes_manifest`,
+    which v3 didn't change. In v3 the provider block beats `KUBE_CONFIG_PATH` and
+    other environment variables, so check which cluster the block targets.
+  - **nutanix 2:** the module keeps the v3-API `nutanix_virtual_machine`, which 2.x
+    still ships, so VMs aren't replaced. Provider 2.5.x needs Prism Central pc7.5+
+    and AOS 7.5.1+ (older PCs: pin a lower 2.x, see the module README). Nutanix
+    plans to deprecate the v3-API resources; moving to `nutanix_virtual_machine_v2`
+    replaces every VM, so plan it before the next major.
+  - **openstack 3:** nothing removed in 2.0 or 3.0 was in use. Since 3.1.0 a
+    `volume_type` change retypes the Cinder volume in place instead of replacing it.
+- **Still pre-1.0:** `dmacvicar/libvirt` stays `< 0.9.0` until the KVM module is
+  rewritten for the 0.9.x schema (see above).
 
 ## 2. Provider lock files (committed for root configurations)
 
