@@ -25,7 +25,9 @@
 # or reboot from the OCI Console. This is an OCI platform constraint
 # documented in the OCIadmin constraints doc.
 #
-# ⚠ HA ON OCI IS UNVALIDATED. The third-VNIC + floating-IP pattern is
+# NIOS supports cloud HA on OCI from 9.1.0 (cloud-API VIP failover, not
+# VRRP); 9.0.x has no OCI HA, so keep ha_enabled = false below 9.1.0.
+# ⚠ HA ON OCI IS UNVALIDATED IN THIS REPO. The third-VNIC + floating-IP pattern is
 # modeled from Infoblox's vNIOS for OCI documentation, but no reference implementation
 # exists. Test in a scratch environment before committing to HA on OCI.
 # ============================================================================

@@ -102,5 +102,23 @@ tp_sub          # Threat Protection subscription
 
 ## IMDS
 
-NIOS 9.0.x requires IMDSv1 (`metadata_options.http_tokens = "optional"`). The module default is
-already correct; flip `metadata_http_tokens = "required"` only once you're on 9.1.0+.
+NIOS 9.0.x requires IMDSv1 (`metadata_options.http_tokens = "optional"`), and 9.0.9 does not
+change that. The module default is already correct. The NIOS 9.1.0 release notes add IMDSv2
+support for AWS HA pairs; they say nothing about IMDSv2-only on a standalone node, so test
+`metadata_http_tokens = "required"` on 9.1.0+ before relying on it.
+
+## Admin password rules (NIOS 9.0.9 / 9.2.0)
+
+- **9.2.0** checks the cloud-init `default_admin_password` against a complexity rule: at least
+  8 characters with one lowercase, one uppercase, one digit and one symbol from `!@#$%^&*()`.
+  A password that fails only produces an error in the logs, so the node comes up with an
+  admin password you didn't intend.
+- **9.0.9** raises the minimum to 16 characters (same four classes), enforced on the next
+  password change, and turns on account lockout for local admins after 5 failed logins with
+  **Never Unlock** set.
+
+The generated passwords (`random_password.admin` in the POP composites, examples and
+migration stack) are 24 characters with every class and only those symbols. If you pass
+your own `admin_password`, meet the same rule. The WAPI polling loops in
+`modules/aws/ha_pair/scripts/form-ha.sh` and `scripts/join-member-via-mgmt-ssh.sh` stop
+on HTTP 401 instead of retrying, so a wrong password can't lock the account.

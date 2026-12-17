@@ -136,6 +136,32 @@ or hotfixes. Run those outside this repo (Grid Manager, or your own tooling foll
 Infoblox upgrade guide) after the groups exist. NIOS then walks the upgrade groups in the
 dependency order you defined.
 
+### Upgrade paths and image choice (9.0.9, 9.1.0, 9.2.0)
+
+From the release notes, as of December 2026:
+
+| Target | Supported sources |
+|--------|-------------------|
+| 9.0.9 | 9.0.8 and earlier 9.0.x |
+| 9.1.0 | 9.0.8 and earlier 9.0.x; 8.6.5 and earlier 8.6.x |
+| 9.2.0 | 9.1.0; 9.0.8 and earlier 9.0.x; 8.6.5 and earlier 8.6.x |
+
+- **9.0.9 is not a listed source for 9.1.0 or 9.2.0.** A grid on 9.0.9 waits for a later
+  release that adds the path. If you plan to go to 9.1 or 9.2 soon, go there from 9.0.8.
+- **9.0.9 changes image signing.** NIOS 9.0.9 only accepts packages signed with the new
+  keys. There are two 9.0.9 upgrade images: the `rev1` image if the December 2026 security
+  hotfix is installed, the plain one if it isn't. The wrong one fails the upgrade. In a
+  Multi-Grid Manager setup, upgrade the Multi-Grid Master first.
+- **From 9.1.0 there are two images**, `nios.bin` and `nios-with-ti.bin`. A grid with a
+  Threat Insight or IB-FLEX license needs `nios-with-ti.bin`, or distribution fails.
+- **A test upgrade is mandatory** when upgrading from 9.1.0 to a later release.
+- **9.1.0 prerequisites:** admin usernames may contain only letters, digits, `-` and `_`,
+  and must start with a letter (the test upgrade fails otherwise). TLS 1.0/1.1 must be off.
+  Records with a TTL above 2^31-1 and BFD authentication both fail the upgrade. On 9.2.0, so
+  do unknown records of type 59 and 60.
+- **After an upgrade the SSH host key changes**, so clear the old key from `known_hosts`
+  before running `scripts/join-member-via-mgmt-ssh.sh`.
+
 ## Verification
 
 Keep the password off the command line: put it in a 0600 curl config file once

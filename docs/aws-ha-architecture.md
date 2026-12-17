@@ -213,6 +213,15 @@ After a failover:
 Stopping node-A, as above, adds the time node-B takes to declare its peer dead.
 That case was not measured here.
 
+> **NIOS 9.2.0 known issue NIOS-113149:** if HA nodes are stopped from the EC2
+> console (or `aws ec2 stop-instances`) and started again after the HA member has
+> joined the grid, the pair may not recover. Grid Manager shows the member as HA
+> Broken/Offline, with one node in an error state at the emergency prompt. The
+> workaround is one more reboot of the affected node. On 9.2.0, prefer the WAPI
+> `FORCE_FAILOVER` test above to an EC2 stop/start. A separate 9.2.0 issue,
+> NIOS-112813, shows "Required roles are missing" on AWS HA after an upgrade
+> when ruleset 16 is set to manual update.
+
 ## Multi-region resilience
 
 For multi-region, stand up an additional POP with a second GMC in the secondary region. Cross-

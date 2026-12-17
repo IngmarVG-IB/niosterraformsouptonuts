@@ -8,7 +8,7 @@ This repo ships no application code (no `package.json`, `go.mod`,
    `terraform`, `ssh`) and the **channels** they talk over (NIOS WAPI, cloud
    APIs).
 
-This page records the review and what got hardened. Last reviewed: 2026-07.
+This page records the review and what got hardened. Last reviewed: 2026-12-17.
 
 ## 1. Provider version constraints (now bounded)
 
@@ -23,15 +23,15 @@ the pattern the repo already documents for infoblox
 
 | Provider | Source | Trust tier | Constraint |
 |----------|--------|-----------|------------|
-| aws | hashicorp/aws | Official | `>= 5.40.0, < 6.0.0` |
+| aws | hashicorp/aws | Official | `>= 6.0.0, < 7.0.0` |
 | random | hashicorp/random | Official | `>= 3.6.0, < 4.0.0` |
 | null | hashicorp/null | Official | `>= 3.2.0, < 4.0.0` |
 | local | hashicorp/local | Official | `>= 2.5.1, < 3.0.0` |
-| google | hashicorp/google | Official | `>= 5.25.0, < 6.0.0` |
+| google | hashicorp/google | Official | `>= 8.0.0, < 9.0.0` |
 | azurerm | hashicorp/azurerm | Official | `>= 4.0.0, < 5.0.0` |
 | kubernetes | hashicorp/kubernetes | Official | `>= 2.25.0, < 3.0.0` |
 | vsphere | hashicorp/vsphere | Official | `>= 2.7.0, < 3.0.0` |
-| oci | oracle/oci | Official (Oracle) | `>= 5.30.0, < 6.0.0` |
+| oci | oracle/oci | Official (Oracle) | `>= 10.0.0, < 11.0.0` |
 | infoblox | infobloxopen/infoblox | Partner (Infoblox) | `>= 2.11.0, < 3.0.0` |
 | nutanix | nutanix/nutanix | Partner (Nutanix) | `>= 1.9.5, < 2.0.0` |
 | openstack | terraform-provider-openstack/openstack | Partner/community | `>= 1.53.0, < 2.0.0` |
@@ -51,7 +51,7 @@ and read the changelog before bumping a minor. Both also need **SSH into the
 hypervisor host** (Proxmox snippet upload, libvirt volume ops), so treat that
 credential as production-sensitive.
 
-### Registry currency (checked 2026-07)
+### Registry currency (checked 2026-12-17)
 
 Where the public registry sits today, and what it means for the pins above:
 
@@ -60,19 +60,32 @@ Where the public registry sits today, and what it means for the pins above:
   incompatibly. This confirms the `< 0.9.0` pin is right in the real world, not
   just an artifact of the sandbox registry. Adopting 0.9.x means rewriting the
   KVM module, tracked separately.
-- **bpg/proxmox**: moves *fast*. It's at 0.111.x as of Jul 2026, way past the
-  `0.55.0` floor, and still pre-1.0. The `< 1.0.0` ceiling holds, but a 0.x minor
+- **bpg/proxmox**: moves *fast*. It's at 0.126.0 as of Dec 2026 (the version
+  the committed lock files select), way past the `0.55.0` floor, and still pre-1.0. The `< 1.0.0` ceiling holds, but a 0.x minor
   can still break something, so the committed lock file is the real guard.
   Re-validate `modules/proxmox/*` when you bump across minors.
-- **infobloxopen/infoblox**: latest v2.13.0 (Apr 2026), so the `>= 2.11.0,
-  < 3.0.0` pin is current. One note for later: `infoblox_ipv4_allocation` is
+- **infobloxopen/infoblox**: latest stable v2.13.0 (Apr 2026), so the `>= 2.11.0,
+  < 3.0.0` pin is current. **v3.0.0-beta (Oct 2026)** is a breaking rewrite that
+  merges this provider, `infobloxopen/nios` and BloxOne; GA is planned for January
+  2027. The `< 3.0.0` ceiling keeps it out until the migration in
+  `stacks/grid-objects/README.md` §8 is done on purpose. One note for later: `infoblox_ipv4_allocation` is
   deprecated in favor of `infoblox_ip_allocation`. It doesn't affect this repo
   today (we use `infoblox_ipv4_network` / `infoblox_zone_auth`, not
   allocations), but prefer `infoblox_ip_allocation` if you add allocation
   resources.
-- **infobloxopen/nios** (the newer provider): see the watch item in
-  `stacks/grid-objects/README.md` §8. Still no first-class license resource, so
-  the curl-based license glue stays.
+- **infobloxopen/nios**: v2.1.0 (Jul 2026) / v1.2.1 (Nov 2026). The v3
+  `infoblox` provider replaces it, so it's no longer a migration target. Still no
+  first-class license resource in either, so the curl-based license glue stays.
+- **hashicorp/aws v6, oracle/oci v10, hashicorp/google v8** (moved Dec 2026).
+  Every aws constraint, module floors included, is now `>= 6.0.0, < 7.0.0`, and
+  `stacks/uddi-integration` declares the aws provider it uses for the Secrets
+  Manager lookup. The only v6 change that touched this repo was
+  `data.aws_region.*.name` → `.region`. The oci v6–v10 majors removed services
+  this repo doesn't use (service mesh, OS Management, distributed database,
+  capacity management). google moved with the GCP HA / reporting work.
+- **Still a major behind, not yet reviewed:** azurerm (4 → 5.x), kubernetes
+  (2 → 3.x), nutanix (1 → 2.x, a v4-API rewrite), openstack (1 → 3.x). Their
+  ceilings hold the modules on the older majors until each one is checked.
 
 ## 2. Provider lock files (committed for root configurations)
 
@@ -167,9 +180,13 @@ Worth adding:
 - A `terraform_providers_lock` pre-commit hook (from
   `antonbabenko/pre-commit-terraform`) to keep committed lock files in sync.
 - `trivy config` or `tfsec` next to checkov for a second IaC scanner.
-- There's no CI in this repo (`.github/` is absent). Wire the same pre-commit
-  hooks plus `terraform validate` into CI so the provider pins and lock files are
-  enforced, not just advisory.
+- CI (`.github/workflows/ci.yml`) runs `terraform fmt`, `terraform validate` in every
+  directory, shellcheck and gitleaks, with actions pinned by commit SHA. It doesn't run
+  checkov or tflint yet.
+- Dependabot version updates (`.github/dependabot.yml`) bump the pinned action SHAs and
+  the provider lock files in the root configurations weekly. Major provider versions are
+  ignored there, so crossing a ceiling stays a reviewed change. GitHub has no advisory
+  data for Terraform providers, so Dependabot *security* alerts never fire for them.
 
 ## Summary
 
@@ -180,4 +197,4 @@ Worth adding:
 | 3 | `curl -k` on WAPI (credentials/licenses) | **Fixed**: TLS verified by default in all scripts and provisioners |
 | 4 | Secrets via argv | **Fixed**: env-var passwords, credentials and bodies kept off argv |
 | 5 | 0.x community providers (proxmox/libvirt) | Documented; pin via lock file |
-| 6 | No CI enforcing the above | Recommended |
+| 6 | No CI enforcing the above | **Fixed**: CI runs fmt/validate/shellcheck/gitleaks; Dependabot bumps actions and lock files |

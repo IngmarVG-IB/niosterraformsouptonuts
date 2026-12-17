@@ -205,6 +205,11 @@ while [ "$(date +%s)" -lt "${deadline}" ]; do
               | .node_info[]? | select((.lan_ha_port_setting.mgmt_lan // $ip) == $ip)
               | "\($h) \([.service_status[]? | select(.service == "NODE_STATUS") | .status][0] // "UNKNOWN")" ]
             | first // "not-on-gm"' <<<"${resp}")
+    elif grep -q 'error: 401' <<<"${resp}"; then
+        # NIOS 9.0.9+ locks a local admin after 5 failed logins (Never
+        # Unlock by default), so stop on a rejected password.
+        echo "!!! GM WAPI rejected the admin credentials (HTTP 401); stopping before NIOS locks the account" >&2
+        exit 1
     else
         status="GM WAPI not answering (curl rc ${crc})"
     fi

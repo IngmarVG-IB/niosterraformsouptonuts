@@ -22,8 +22,10 @@ locals {
   #   supported      platform is a valid vNIOS target
   #   ha             any HA is available
   #   ha_kind        "vrrp" (L2 VRRP pair) | "cloud" (cloud-construct HA) | "none"
-  #   ha_min_version minimum NIOS for HA (cloud HA landed in 9.0.4); "" = n/a
+  #   ha_min_version minimum NIOS for HA (cloud HA landed in 9.0.4 on AWS and
+  #                  Azure, 9.1.0 on OCI); "" = n/a
   #   reporting      the reporting role is supported
+  #   reporting_min_version minimum NIOS for the reporting role (GCP: 9.2.0); "" = n/a
   #   dhcp_local     can serve DHCP to clients resident ON this platform
   #   dhcp_blocked   vNIOS on this platform does not run DHCP at all
   #   gm_ok          recommended to host GM/GMC
@@ -31,17 +33,17 @@ locals {
   #   arm_risk       instance shapes can silently resolve to unsupported ARM
   # -------------------------------------------------------------------------
   caps = {
-    vmware    = { supported = true, ha = true, ha_kind = "vrrp", ha_min_version = "", reporting = true, dhcp_local = true, dhcp_blocked = false, gm_ok = true, anycast = true, arm_risk = false }
-    proxmox   = { supported = true, ha = true, ha_kind = "vrrp", ha_min_version = "", reporting = true, dhcp_local = true, dhcp_blocked = false, gm_ok = true, anycast = true, arm_risk = false }
-    kvm       = { supported = true, ha = true, ha_kind = "vrrp", ha_min_version = "", reporting = true, dhcp_local = true, dhcp_blocked = false, gm_ok = true, anycast = true, arm_risk = false }
-    openstack = { supported = true, ha = true, ha_kind = "vrrp", ha_min_version = "", reporting = true, dhcp_local = true, dhcp_blocked = false, gm_ok = true, anycast = true, arm_risk = false }
-    nutanix   = { supported = true, ha = true, ha_kind = "vrrp", ha_min_version = "", reporting = true, dhcp_local = true, dhcp_blocked = false, gm_ok = true, anycast = true, arm_risk = false }
-    openshift = { supported = true, ha = true, ha_kind = "vrrp", ha_min_version = "", reporting = true, dhcp_local = true, dhcp_blocked = false, gm_ok = true, anycast = true, arm_risk = false }
-    hyperv    = { supported = true, ha = true, ha_kind = "vrrp", ha_min_version = "", reporting = true, dhcp_local = true, dhcp_blocked = false, gm_ok = false, anycast = true, arm_risk = false }
-    aws       = { supported = true, ha = true, ha_kind = "cloud", ha_min_version = "9.0.4", reporting = true, dhcp_local = false, dhcp_blocked = false, gm_ok = true, anycast = false, arm_risk = true }
-    azure     = { supported = true, ha = true, ha_kind = "cloud", ha_min_version = "9.0.4", reporting = true, dhcp_local = false, dhcp_blocked = true, gm_ok = true, anycast = false, arm_risk = true }
-    oci       = { supported = true, ha = true, ha_kind = "cloud", ha_min_version = "", reporting = true, dhcp_local = false, dhcp_blocked = false, gm_ok = true, anycast = false, arm_risk = false }
-    gcp       = { supported = true, ha = false, ha_kind = "none", ha_min_version = "", reporting = false, dhcp_local = false, dhcp_blocked = false, gm_ok = true, anycast = false, arm_risk = false }
+    vmware    = { supported = true, ha = true, ha_kind = "vrrp", ha_min_version = "", reporting = true, reporting_min_version = "", dhcp_local = true, dhcp_blocked = false, gm_ok = true, anycast = true, arm_risk = false }
+    proxmox   = { supported = true, ha = true, ha_kind = "vrrp", ha_min_version = "", reporting = true, reporting_min_version = "", dhcp_local = true, dhcp_blocked = false, gm_ok = true, anycast = true, arm_risk = false }
+    kvm       = { supported = true, ha = true, ha_kind = "vrrp", ha_min_version = "", reporting = true, reporting_min_version = "", dhcp_local = true, dhcp_blocked = false, gm_ok = true, anycast = true, arm_risk = false }
+    openstack = { supported = true, ha = true, ha_kind = "vrrp", ha_min_version = "", reporting = true, reporting_min_version = "", dhcp_local = true, dhcp_blocked = false, gm_ok = true, anycast = true, arm_risk = false }
+    nutanix   = { supported = true, ha = true, ha_kind = "vrrp", ha_min_version = "", reporting = true, reporting_min_version = "", dhcp_local = true, dhcp_blocked = false, gm_ok = true, anycast = true, arm_risk = false }
+    openshift = { supported = true, ha = true, ha_kind = "vrrp", ha_min_version = "", reporting = true, reporting_min_version = "", dhcp_local = true, dhcp_blocked = false, gm_ok = true, anycast = true, arm_risk = false }
+    hyperv    = { supported = true, ha = true, ha_kind = "vrrp", ha_min_version = "", reporting = true, reporting_min_version = "", dhcp_local = true, dhcp_blocked = false, gm_ok = false, anycast = true, arm_risk = false }
+    aws       = { supported = true, ha = true, ha_kind = "cloud", ha_min_version = "9.0.4", reporting = true, reporting_min_version = "", dhcp_local = false, dhcp_blocked = false, gm_ok = true, anycast = false, arm_risk = true }
+    azure     = { supported = true, ha = true, ha_kind = "cloud", ha_min_version = "9.0.4", reporting = true, reporting_min_version = "", dhcp_local = false, dhcp_blocked = true, gm_ok = true, anycast = false, arm_risk = true }
+    oci       = { supported = true, ha = true, ha_kind = "cloud", ha_min_version = "9.1.0", reporting = true, reporting_min_version = "", dhcp_local = false, dhcp_blocked = false, gm_ok = true, anycast = false, arm_risk = false }
+    gcp       = { supported = true, ha = true, ha_kind = "cloud", ha_min_version = "9.0.4", reporting = true, reporting_min_version = "9.2.0", dhcp_local = false, dhcp_blocked = false, gm_ok = true, anycast = false, arm_risk = false }
   }
 
   tp    = lower(var.target_platform)
@@ -49,20 +51,26 @@ locals {
   cap   = local.known ? local.caps[local.tp] : local.caps["vmware"] # placeholder when unknown; the unknown-platform precondition fires first
 
   # NIOS version → comparable integer (9.0.8 -> 90008).
-  ver_parts  = split(".", var.nios_version)
-  ver_num    = try(tonumber(local.ver_parts[0]), 0) * 10000 + try(tonumber(local.ver_parts[1]), 0) * 100 + try(tonumber(local.ver_parts[2]), 0)
-  ha_min_num = local.cap.ha_min_version == "" ? 0 : (try(tonumber(split(".", local.cap.ha_min_version)[0]), 0) * 10000 + try(tonumber(split(".", local.cap.ha_min_version)[1]), 0) * 100 + try(tonumber(split(".", local.cap.ha_min_version)[2]), 0))
+  ver_parts   = split(".", var.nios_version)
+  ver_num     = try(tonumber(local.ver_parts[0]), 0) * 10000 + try(tonumber(local.ver_parts[1]), 0) * 100 + try(tonumber(local.ver_parts[2]), 0)
+  ha_min_num  = local.cap.ha_min_version == "" ? 0 : (try(tonumber(split(".", local.cap.ha_min_version)[0]), 0) * 10000 + try(tonumber(split(".", local.cap.ha_min_version)[1]), 0) * 100 + try(tonumber(split(".", local.cap.ha_min_version)[2]), 0))
+  rpt_min_num = local.cap.reporting_min_version == "" ? 0 : (try(tonumber(split(".", local.cap.reporting_min_version)[0]), 0) * 10000 + try(tonumber(split(".", local.cap.reporting_min_version)[1]), 0) * 100 + try(tonumber(split(".", local.cap.reporting_min_version)[2]), 0))
 
   # -------------------------------------------------------------------------
   # HARD violations — the migration cannot proceed as specified.
   # -------------------------------------------------------------------------
   hard = local.known ? flatten([for m in var.members : concat(
-    # Reporting role on a platform that doesn't support it (GCP).
+    # Reporting role on a platform that doesn't support it.
     (m.role == "reporting" && !local.cap.reporting) ? [
-      "${m.name} (reporting): target '${local.tp}' does not support the reporting role. FIX: host the reporting member on a supporting platform (vmware/proxmox/kvm/nutanix/openstack/openshift/hyperv/aws/azure/oci), or drop the reporting role."
+      "${m.name} (reporting): target '${local.tp}' does not support the reporting role. FIX: host the reporting member on a supporting platform, or drop the reporting role."
     ] : [],
 
-    # HA requested but the platform has no HA at all (GCP).
+    # Reporting role, but the target NIOS version predates it (GCP: 9.2.0).
+    (m.role == "reporting" && local.cap.reporting && local.rpt_min_num > 0 && local.ver_num < local.rpt_min_num) ? [
+      "${m.name} (reporting): '${local.tp}' reporting requires NIOS >= ${local.cap.reporting_min_version}, but nios_version=${var.nios_version}. FIX: target NIOS >= ${local.cap.reporting_min_version}, or host the reporting member on another platform."
+    ] : [],
+
+    # HA requested but the platform has no HA at all.
     (m.ha_enabled && !local.cap.ha) ? [
       "${m.name} (ha_enabled): target '${local.tp}' has no NIOS HA support. FIX: set ha_enabled=false and use protocol-level redundancy instead (2+ DNS/DHCP members across zones + a DHCP failover association)."
     ] : [],

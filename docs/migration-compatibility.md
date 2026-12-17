@@ -37,8 +37,8 @@ preconditions each per-platform `grid_node` module already enforces.
 | hyperv | ✔ VRRP (L2) | ✔ | ✔ | ⚠ not recommended | ✔ | disable dynamic memory; boot delay |
 | aws | ✔ cloud (≥ 9.0.4) | ✔ | relay only | ✔ | ✖ | x86 only (no ARM) |
 | azure | ✔ cloud (≥ 9.0.4) | ✔ | ✖ no DHCP | ✔ | ✖ | Premium SSD |
-| oci | ✔ cloud | ✔ | relay only | ✔ | ✖ | 500 GB boot volume |
-| gcp | ✖ none | ✖ | ✖ (relay to on-prem only) | ✔ (no HA) | ✖ | LAN1+MGMT only |
+| oci | ✔ cloud (≥ 9.1.0) | ✔ | relay only | ✔ | ✖ | 500 GB boot volume |
+| gcp | ✔ cloud (≥ 9.0.4) | ✔ (≥ 9.2.0) | ✖ (relay to on-prem only) | ✔ | ✖ | HA: three NICs in three VPCs |
 
 Legend: ✔ supported · ✖ blocked (hard fail) · ⚠ allowed only with an explicit override · "relay only" = advisory, not a blocker.
 
@@ -48,9 +48,8 @@ The validator emits one line per incompatible member. Each blocker and its fix:
 
 | Blocker | Fires when target is | Fix |
 |---------|----------------------|-----|
-| **Reporting role not supported** | gcp | Host the reporting member on any other platform, or drop the reporting role. |
-| **No NIOS HA on this platform** | gcp | Set `ha_enabled=false`; use protocol-level redundancy (2+ DNS/DHCP members across zones + a DHCP failover association). |
-| **Cloud HA needs a newer NIOS** | aws, azure (NIOS < 9.0.4) | Target NIOS ≥ 9.0.4, or set `ha_enabled=false`. |
+| **Reporting needs a newer NIOS** | gcp (NIOS < 9.2.0) | Target NIOS ≥ 9.2.0, or host the reporting member on another platform. |
+| **Cloud HA needs a newer NIOS** | aws, azure, gcp (NIOS < 9.0.4); oci (NIOS < 9.1.0) | Target NIOS ≥ 9.0.4 (≥ 9.1.0 on OCI), or set `ha_enabled=false`. |
 | **DHCP service not available** | azure | Keep the DHCP role on a DHCP-capable platform, or front the subnet with a relay served by a non-Azure member. |
 | **GM/GMC not recommended** | hyperv | Host GM/GMC on another platform, or set `allow_hyperv_gm=true` to override (with a support caveat). |
 | **Unknown target platform** | (typo) | Use one of: aws, azure, gcp, oci, vmware, proxmox, kvm, openstack, nutanix, hyperv, openshift. |
@@ -81,7 +80,7 @@ The HA-GM + GMC + 2× DNS/DHCP + reporting template
 | proxmox / kvm / vmware / nutanix / openstack / openshift | **COMPATIBLE** | full capability |
 | oci | **COMPATIBLE** (advisories) | DHCP is relay-only |
 | aws | **COMPATIBLE** (advisories) | relay-only DHCP + pin x86 |
-| gcp | **BLOCKED** | GM pair needs HA (unsupported) + reporting unsupported |
+| gcp | **BLOCKED** at 9.0.8, **COMPATIBLE** (advisories) at 9.2.0+ | reporting on GCP needs 9.2.0; DHCP is relay-only |
 | azure | **BLOCKED** | the two DHCP members can't run DHCP on Azure |
 | hyperv | **BLOCKED** (unless `allow_hyperv_gm`) | GM pair + GMC on Hyper-V |
 

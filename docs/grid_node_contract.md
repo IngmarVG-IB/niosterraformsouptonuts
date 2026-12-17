@@ -81,10 +81,12 @@ on other clouds. These must NOT appear in the contract above:
 - **GCP** (implemented) — `project`, `zone`, `machine_type_override`,
   `mgmt_subnet`, `data_subnet`, `mgmt_network_tags`/`lan1_network_tags`,
   `enable_mgmt_public_ip`, `enable_ip_forwarding`, `disk_size_gb`,
-  `disk_type`, `image`, `service_account_email`, `service_account_scopes`,
-  `ntp_servers`, `confirm_ntp_out_of_band`, `grid_master_certificate`.
-  Hard-blocks: `ha_enabled` (rejects true), `enable_dhcp_for_gcp_clients`
-  (rejects true), `role` validation excludes `"reporting"`.
+  `disk_type`, `nic_type`, `image`, `service_account_email`,
+  `service_account_scopes`, `ntp_servers`, `confirm_ntp_out_of_band`,
+  `grid_master_certificate`, `nios_version`, `ha_subnet`, `ha_network_tags`,
+  `ha_vip_floats_here`, `ha_vip_address`, `reporting_data_volume_gb`.
+  HA needs NIOS 9.0.4+, three VPCs and the cloud-platform scope; reporting
+  needs NIOS 9.2.0+. Hard-block: `enable_dhcp_for_gcp_clients` (rejects true).
 - **Azure** (implemented) — `location`, `resource_group_name`,
   `availability_zone`/`availability_set_id` (mutually exclusive),
   `vm_size_override`, `disk_size_gb`, `disk_storage_account_type`,
@@ -154,7 +156,7 @@ Every cloud module should emit a precondition / check for:
    with `sw_tp` or `tp_sub` in `temp_licenses` fails (cloud-specific if
    DNS-IP is supported on that platform at all).
 4. **IMDSv1 for NIOS < 9.1** — applies only to clouds with an IMDS
-   equivalent (AWS).
+   equivalent (AWS). 9.1.0 documents IMDSv2 for AWS HA pairs only.
 5. **ARM instance warn** — AWS only today; Azure Dpsv5 ARM and GCP Tau-T2A
    families should add the same soft-warn when the stubs are filled in.
 

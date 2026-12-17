@@ -1,0 +1,42 @@
+# Dependabot version updates.
+#
+# GitHub's advisory database has no Terraform provider advisories, so
+# security alerts alone never cover the providers. These scheduled version
+# updates keep the committed lock files and the pinned action SHAs current.
+#
+# Major provider versions are ignored on purpose: each provider constraint
+# carries a major-version ceiling (docs/dependency-security.md section 1),
+# and crossing one is a reviewed change, not a bot PR. The 0.x providers
+# (bpg/proxmox, dmacvicar/libvirt) can still break on a minor, so read the
+# changelog before merging those.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: terraform
+    # Root configurations with committed lock files. Modules have no lock
+    # file; the root that calls them selects the provider version.
+    directories:
+      - /envs/aws-pop-us-east-1
+      - /envs/oci-pop-us-ashburn-1
+      - /examples/flex-grid
+      - /examples/lab-single-gm
+      - /examples/onprem-proxmox-pop
+      - /examples/prod-ha-gm-plus-gmc
+      - /stacks/grid-objects
+      - /stacks/migration
+      - /stacks/uddi-integration
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      providers:
+        patterns: ["*"]
