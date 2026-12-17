@@ -30,6 +30,15 @@ grid-template.yaml
 !grid-template.example.yaml
 csv/
 
+# Upgrade lab (docs/upgrade-rehearsal.md): Grid backups hold the whole
+# production configuration, and the files the restore script writes name
+# production's members.
+*.bak
+tourniquet-lab.yaml
+lab-offline-members.txt
+lab-offline-acks.txt
+lab-plan.json
+
 # Environment / secrets
 .env
 .env.*

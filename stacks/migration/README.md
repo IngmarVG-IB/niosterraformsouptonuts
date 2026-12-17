@@ -72,6 +72,7 @@ ADMIN_PASSWORD='<newpw>' ../../scripts/import-grid-data.sh --gm-vip <new-gm-vip>
 | `grid_template_path` | `grid-template.yaml`| Path to the edited template. |
 | `admin_password`     | `""` (auto-gen)     | Initial admin password for every node. Don't reuse the source grid's. |
 | `grid_shared_secret` | `""` (auto-gen)     | Join token / HA pairing secret for the replacement grid. |
+| `only_roles`         | `[]` (all)          | Build only the members with these roles. `stacks/upgrade-lab` uses `["gm"]` to bring up the Grid Master alone before a backup restore. |
 
 ## Outputs
 

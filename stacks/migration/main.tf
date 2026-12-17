@@ -169,8 +169,13 @@ module "compat" {
 # platform per docs/grid_node_contract.md.
 # ---------------------------------------------------------------------------
 module "node" {
-  source   = "../../modules/proxmox/grid_node"
-  for_each = local.members
+  source = "../../modules/proxmox/grid_node"
+  # var.only_roles (empty = every member) lets a caller stage the build, e.g.
+  # the Grid Master alone before a backup restore (stacks/upgrade-lab).
+  for_each = {
+    for k, m in local.members : k => m
+    if length(var.only_roles) == 0 || contains(var.only_roles, m.role)
+  }
 
   name           = each.value.name
   pop_name       = local.pop_name
