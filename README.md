@@ -21,9 +21,10 @@ grid-objects (licenses, backups, upgrade groups, MMDNS/DNSSEC guardrails),
 a **Universal DDI integration stack**, a **platform-migration workflow**
 (export a live grid to an editable template, provision a clean replacement,
 carry data across via CSV — the redeploy-not-convert path for VMware→Proxmox
-and similar moves), a grid-topology validator that emits best-practice
-preconditions and warnings, and a documentation set explaining the
-rationale behind each guardrail.
+and similar moves), an **upgrade rehearsal** (a downscaled lab copy of a
+production grid built from its backup, to run the upgrade on first), a grid-topology
+validator that emits best-practice preconditions and warnings, and a
+documentation set explaining the rationale behind each guardrail.
 
 ## Platform coverage
 
@@ -151,6 +152,36 @@ Full runbook: [docs/platform-migration.md](docs/platform-migration.md).
 This mirrors how large VMware→Proxmox migrations are run in the field: migrate
 the passive HA GM peer first, then the active, then members one-by-one.
 
+## Rehearsing an upgrade on a lab copy of production
+
+Run the upgrade on a copy of the grid before you run it on the grid. The
+workflow needs one file, a Grid backup, and never contacts production. The lab
+is downscaled: the Grid Master holds the whole production database, and a
+handful of nodes join it (5 by default: one Grid Master Candidate and one
+member of each kind), not one VM per production member.
+
+0. [`scripts/lab-sanitize-backup.sh`](scripts/lab-sanitize-backup.sh) writes
+   a copy of the backup without the Infoblox Portal join token. A lab restore is
+   not a production restore: with the token, lab nodes running DNS Forwarding
+   Proxy or NIOS Grid Connector show up in the production Portal account.
+1. [`scripts/lab-template-from-backup.sh`](scripts/lab-template-from-backup.sh)
+   reads the backup (through `tourniquet backup dump`) and writes a lab grid
+   template: the sample of members, roles, models, the NIOS release, lab
+   addresses.
+2. [`stacks/upgrade-lab/`](stacks/upgrade-lab/) builds a lab Grid Master on an
+   isolated network.
+3. [`scripts/lab-restore-backup.sh`](scripts/lab-restore-backup.sh) restores the
+   backup onto it (a forced restore that keeps the lab address) and gives the
+   members their lab addresses.
+4. `stacks/upgrade-lab` builds the sampled members; they join. The rest stay
+   offline in the lab grid.
+5. [Tourniquet](https://tourniquet.route2uddi.com) assesses the lab grid and
+   runs the upgrade, with the pre-checks and the order it would use in
+   production.
+
+Full runbook, including what has and has not been run on real appliances:
+[docs/upgrade-rehearsal.md](docs/upgrade-rehearsal.md).
+
 ## Operational reading
 
 - [docs/platform-migration.md](docs/platform-migration.md) — redeploy-not-convert migration runbook (protocol-redundancy cutover, test-IP swap, CSV data reload, license re-registration).
@@ -162,6 +193,7 @@ the passive HA GM peer first, then the active, then members one-by-one.
 - [docs/cidr-planning.md](docs/cidr-planning.md) — non-overlapping CIDR allocation across POPs + `scripts/check-cidr-overlap.sh`.
 - [docs/backup-automation.md](docs/backup-automation.md) — NIOS Scheduled Backup + SCP-to-S3 gateway pattern.
 - [docs/upgrade-orchestration.md](docs/upgrade-orchestration.md) — upgrade groups (`upgradegroup`) managed from a variable, with auto-derivation from the phase-1 node list. Upgrades themselves run outside this repo.
+- [docs/upgrade-rehearsal.md](docs/upgrade-rehearsal.md) — a downscaled lab copy of production from its backup, restored and upgraded with Tourniquet before the production change.
 - [docs/scavenging.md](docs/scavenging.md) — DNS/DHCP scavenging best practices.
 - [docs/management-interface-join.md](docs/management-interface-join.md) — MGMT-port WAPI join limitation + SSH workaround.
 - [docs/dns-infrastructure-protection.md](docs/dns-infrastructure-protection.md) — vADP / DNS-IP licensing on AWS.
@@ -216,6 +248,7 @@ stacks/
   grid-objects/       phase-2 WAPI stack (licenses, backups, upgrade groups, guardrails)
   uddi-integration/   phase-3 Universal DDI integration
   migration/          template-driven provisioning of a replacement grid (redeploy migration)
+  upgrade-lab/        downscaled lab copy of a production grid from its backup, for an upgrade rehearsal
 examples/
   prod-ha-gm-plus-gmc/ AWS showcase (wraps modules/aws/pop)
   onprem-proxmox-pop/  Proxmox showcase (wraps modules/proxmox/pop)
@@ -232,6 +265,9 @@ scripts/
   export-grid-template.sh      snapshot a live grid → editable grid-template.yaml
   export-grid-data.sh          CSV export of DNS/DHCP/IPAM data (CSV Job Manager)
   import-grid-data.sh          CSV import into the replacement grid
+  lab-sanitize-backup.sh       remove the Infoblox Portal join token from a Grid backup (lab restores only)
+  lab-template-from-backup.sh  Grid backup → downscaled lab grid template (upgrade rehearsal)
+  lab-restore-backup.sh        forced restore onto the lab Grid Master + lab fix-ups + Tourniquet inventory
 ```
 
 ## Quickstart (AWS)

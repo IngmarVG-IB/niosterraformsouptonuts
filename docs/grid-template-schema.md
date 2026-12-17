@@ -7,6 +7,11 @@ by the operator, and consumed by [`stacks/migration/`](../stacks/migration/) to
 provision one clean vNIOS VM per member. See the workflow in
 [`platform-migration.md`](platform-migration.md).
 
+The same format describes an **upgrade lab**:
+[`scripts/lab-template-from-backup.sh`](../scripts/lab-template-from-backup.sh)
+writes one from a Grid backup and [`stacks/upgrade-lab/`](../stacks/upgrade-lab/)
+builds it. See [`upgrade-rehearsal.md`](upgrade-rehearsal.md).
+
 It is deliberately close to the [`nodes` list schema](node-list-schema.md) used
 by the `pop` modules, but self-contained (carries grid-level + placement info)
 so a single file drives an entire migration.
@@ -51,6 +56,7 @@ Applied to every member unless overridden by that member's `target:` block.
 | Key | Required | Notes |
 |-----|----------|-------|
 | `name` | yes | unique; becomes `<pop_name>-<name>` VM name |
+| `host_name` | upgrade lab only | the member's host name in the backup; `scripts/lab-restore-backup.sh` matches the restored member object by it. Ignored by `stacks/migration` |
 | `role` | yes | `gm` \| `gmc` \| `member` \| `reporting` \| `captive_portal` |
 | `services` | no (default `[]`) | logical tag list (`dns`, `dhcp`, `reporting`, …) |
 | `model` | yes | `IB-V926` \| `IB-V1516` \| `IB-V5005` \| … |
@@ -115,5 +121,6 @@ A full HA example ships as
 ## Related
 
 - [`platform-migration.md`](platform-migration.md) — the migration runbook.
+- [`upgrade-rehearsal.md`](upgrade-rehearsal.md) — the upgrade-lab runbook.
 - [`node-list-schema.md`](node-list-schema.md) — the `pop`-module node list.
 - [`grid_node_contract.md`](grid_node_contract.md) — the cross-platform module contract.

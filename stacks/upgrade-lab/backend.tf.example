@@ -1,0 +1,19 @@
+# Copy to backend.tf and fill in your state backend.
+#
+# The upgrade lab owns its own state. Never share a state (or a key) with the
+# production grid's phase-1/phase-2 state or with a migration: a lab is thrown
+# away with `terraform destroy`.
+#
+# terraform {
+#   backend "s3" {
+#     bucket         = "my-tfstate-<account-id>"
+#     key            = "niosterraformsouptonuts/upgrade-lab/lab.tfstate"
+#     region         = "us-east-1"
+#     encrypt        = true
+#     dynamodb_table = "my-tfstate-locks"
+#   }
+# }
+#
+# A local backend is fine for a lab you run from a workstation; keep
+# terraform.tfstate out of version control (.gitignore already does). The
+# state holds the lab admin password and shared secret.

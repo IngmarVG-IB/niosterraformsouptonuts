@@ -136,6 +136,9 @@ or hotfixes. Run those outside this repo (Grid Manager, or your own tooling foll
 Infoblox upgrade guide) after the groups exist. NIOS then walks the upgrade groups in the
 dependency order you defined.
 
+To run the upgrade on a copy of the grid first, see [upgrade-rehearsal.md](upgrade-rehearsal.md):
+a lab grid built from a production backup, upgraded with Tourniquet.
+
 ### Upgrade paths and image choice (9.0.9, 9.1.0, 9.2.0)
 
 From the release notes, as of December 2026:
@@ -196,6 +199,7 @@ Re-apply the stack to update group membership when the node list changes.
 
 ## Related
 
+- [upgrade-rehearsal.md](upgrade-rehearsal.md) — rehearse the upgrade on a lab copy of production.
 - `stacks/grid-objects/README.md` — phase-2 operational reference.
 - `stacks/grid-objects/upgrade-groups.tf` — the implementation.
 - [Infoblox Upgrade Groups (NIOS docs)](https://docs.infoblox.com/space/nios90/280667234/Managing+Upgrade+Groups)

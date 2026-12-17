@@ -104,6 +104,12 @@ it fits "same topology, new box," not "reshape the grid onto a new platform."
 For a real platform migration, prefer extend-then-shrink or the CSV data
 reload, which don't drag platform-specific state along.
 
+A restore for production keeps everything in the backup, the Infoblox Portal
+join token included, so the grid reconnects to its Portal account. A restore
+for a **lab** must not: see [`upgrade-rehearsal.md`](upgrade-rehearsal.md),
+"A lab restore is not a production restore". Never restore a backup that
+`scripts/lab-sanitize-backup.sh` wrote in production.
+
 ## HA placement during migration
 
 The generic advice "use anti-affinity so HA members land on different hosts"

@@ -17,3 +17,13 @@ variable "grid_shared_secret" {
   default     = ""
   sensitive   = true
 }
+
+variable "only_roles" {
+  description = "Build only the template members with these roles; empty (default) builds every member. Validation and the compatibility gate still cover the whole template. stacks/upgrade-lab uses [\"gm\"] to bring up the Grid Master alone before the backup restore."
+  type        = set(string)
+  default     = []
+  validation {
+    condition     = alltrue([for r in var.only_roles : contains(["gm", "gmc", "member", "reporting", "captive_portal"], r)])
+    error_message = "only_roles may contain: gm, gmc, member, reporting, captive_portal."
+  }
+}
