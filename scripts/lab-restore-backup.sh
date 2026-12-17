@@ -25,7 +25,8 @@
 #        - every member that gets a lab VM is given its lab LAN1 address;
 #        - a Grid Master Candidate without a lab VM loses its candidate flag.
 #   4. Writes a Tourniquet inventory with every member that has no lab VM
-#      declared offline, and the acknowledgement keys that go with them.
+#      declared offline, and the acknowledgement keys Tourniquet asks for by
+#      name (the lab declaration's, and the members' keys for a hotfix).
 #
 # It talks to the lab Grid Master only. It never contacts production.
 # A fix-up that fails is reported and the rest still run; the exit code is 1.
@@ -250,7 +251,7 @@ if [ "${DRY_RUN}" = true ]; then
     echo "${plan}" | jq -r '.members[] |
         "   PUT member \(.host_name) vip_setting {address: \(.address), subnet_mask: \(.subnet_mask), gateway: \(.gateway)}"'
     [ "${KEEP_CANDIDATES}" = true ] || echo "   PUT member {master_candidate: false} for every candidate without a lab VM"
-    echo "4. write ${OUT_DIR}/tourniquet-lab.yaml, lab-offline-members.txt, lab-offline-acks.txt"
+    echo "4. write ${OUT_DIR}/tourniquet-lab.yaml, lab-offline-members.txt, lab-grid-ack.txt, lab-hotfix-acks.txt"
     exit 0
 fi
 
@@ -508,7 +509,26 @@ fi
 # ---- 4. Files for Tourniquet ------------------------------------------------
 mkdir -p "${OUT_DIR}"
 cp "${offline}" "${OUT_DIR}/lab-offline-members.txt"
-sed 's/^/excluded-offline-/' "${offline}" | paste -sd, - > "${OUT_DIR}/lab-offline-acks.txt"
+# The keys Tourniquet wants by name. An upgrade gives the members' own keys with --ack-all-shown, but never the
+# key of the lab declaration (lab-grid-<grid>), which names the Grid it is given for. A hotfix asks for one key
+# per member left out (excluded-offline-<member>).
+lab_ack_key() {
+    # As Tourniquet builds it: the Grid's name in lower case, anything but letters and digits a hyphen; a long
+    # name is cut and told apart by a digest of the whole name.
+    local name=$1 slug digest
+    slug="$(printf '%s' "${name}" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')"
+    [ -n "${slug}" ] || slug=grid
+    if [ "${#slug}" -gt 32 ]; then
+        if command -v sha1sum >/dev/null 2>&1; then digest="$(printf '%s' "${name}" | sha1sum | cut -c1-6)"
+        else digest="$(printf '%s' "${name}" | shasum | cut -c1-6)"
+        fi
+        slug="$(printf '%s' "${slug:0:25}" | sed -E 's/-+$//')-${digest}"
+    fi
+    printf 'lab-grid-%s\n' "${slug}"
+}
+lab_ack_key "${grid_name}" > "${OUT_DIR}/lab-grid-ack.txt"
+sed 's/^/excluded-offline-/' "${offline}" | paste -sd, - > "${OUT_DIR}/lab-hotfix-acks.txt"
+rm -f "${OUT_DIR}/lab-offline-acks.txt"   # written by an earlier version, with the hotfix keys under an upgrade's name
 
 # write_inventory LAB_LINE: the inventory, with LAB_LINE as the lab declaration.
 write_inventory() {
@@ -567,12 +587,14 @@ Restored grid "${grid_name}" on ${GM}.
   members getting a lab VM:   ${built_count}
   members left offline:       ${offline_count} (${OUT_DIR}/lab-offline-members.txt)
   Tourniquet inventory:       ${OUT_DIR}/tourniquet-lab.yaml
-  acknowledgement keys:       ${OUT_DIR}/lab-offline-acks.txt
+  lab acknowledgement key:    $(cat "${OUT_DIR}/lab-grid-ack.txt") (${OUT_DIR}/lab-grid-ack.txt)
+  hotfix keys, per member:    ${OUT_DIR}/lab-hotfix-acks.txt
 ${lab_line}
 
 Next:
   terraform -chdir=${STACK_DIR} apply -var stage=members     # the members boot and join
   tourniquet access check --inventory ${OUT_DIR}/tourniquet-lab.yaml --grid ${tq_grid}
+  tourniquet upgrade --to <release> --dry-run ...            # names every acknowledgement it will ask for
 EOF
 
 if [ "${FAILED}" -ne 0 ]; then

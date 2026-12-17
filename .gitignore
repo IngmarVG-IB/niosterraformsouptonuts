@@ -37,6 +37,8 @@ csv/
 tourniquet-lab.yaml
 lab-offline-members.txt
 lab-offline-acks.txt
+lab-grid-ack.txt
+lab-hotfix-acks.txt
 lab-plan.json
 
 # Environment / secrets
