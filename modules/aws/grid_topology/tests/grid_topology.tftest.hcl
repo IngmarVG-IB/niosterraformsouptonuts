@@ -58,6 +58,28 @@ run "lab_single_gm_no_gmc_passes_with_opt_out" {
   }
 }
 
+# --- Soft warnings (check blocks) ---------------------------------------------
+
+run "non_ha_gm_with_one_gmc_warns" {
+  command = plan
+
+  variables {
+    pop_name      = "use1"
+    ha_gm_enabled = false
+    gm_model      = "IB-V1516"
+    gm_az         = "us-east-1a"
+    standalone_nodes = [
+      { name = "gmc-a", role = "gmc", model = "IB-V1516", az = "us-east-1b" },
+      { name = "mem-a", role = "member", model = "IB-V926", az = "us-east-1a" },
+    ]
+  }
+
+  # One GMC passes the hard precondition but trips the "only one GMC" warning.
+  expect_failures = [
+    check.gm_ha_or_multiple_gmc,
+  ]
+}
+
 # --- Hard failures (preconditions) --------------------------------------------
 
 run "non_ha_gm_without_gmc_fails" {
@@ -98,8 +120,10 @@ run "te4015_gm_over_250_members_fails" {
     ]
   }
 
+  # 261 members also (correctly) trips the >20-member ARB-review warning.
   expect_failures = [
     terraform_data.validation,
+    check.grid_member_count_review,
   ]
 }
 
