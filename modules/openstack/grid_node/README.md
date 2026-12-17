@@ -34,7 +34,10 @@ as AWS / VMware / Proxmox / KVM / OCI / Azure / GCP.
 
 3. **Create an SSD-backed Cinder volume type** and pass its name via
    `var.volume_type`. The module requires `var.volume_type_must_be_ssd = true`
-   as an operator-declared acknowledgement.
+   as an operator-declared acknowledgement. Since provider 3.1.0, changing
+   `volume_type` retypes the existing volumes in place (provider default
+   `volume_retype_policy = "never"`, so no backend migration) instead of
+   replacing them.
 
 4. **Neutron networks** — MGMT + LAN1 + optional HA. Keep HA on an
    L2-adjacent network for VRRP.
