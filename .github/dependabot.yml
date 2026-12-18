@@ -31,6 +31,7 @@ updates:
       - /examples/prod-ha-gm-plus-gmc
       - /stacks/grid-objects
       - /stacks/migration
+      - /stacks/upgrade-lab
       - /stacks/uddi-integration
     schedule:
       interval: weekly
