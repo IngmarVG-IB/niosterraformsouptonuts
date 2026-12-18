@@ -178,7 +178,9 @@ the lab gateway address, and can serve NTP to the lab.
   (KB 000013019). Apply the hotfix to the fresh lab Grid Master before the
   restore; Tourniquet does that.
 - **Tourniquet** on the jump host (<https://tourniquet.route2uddi.com>), plus
-  `terraform`, `jq`, `curl` 7.76 or later and `python3`.
+  `terraform`, `jq`, `curl` 7.76 or later and `python3`. A rehearsal of an
+  upgrade to 9.0.9 needs a Tourniquet release after 0.2.22 (see
+  [Step 5](#step-5-the-upgrade)).
 - **A lab Grid Master model that holds production's database.** The generated
   template shows the object count of the backup. On a model with a smaller
   database capacity the restore can finish and still leave services that do
@@ -359,17 +361,19 @@ Two things are specific to the lab:
   most members offline on purpose, so Tourniquet lets a grid be declared a
   lab: `lab: true` on the grid in the inventory, `--lab-grid`, or in
   Tourniquet's app the "This Grid is a lab" box that the Review step offers
-  under the offline members. The upgrade then runs, and the plan and the run carry a notice that the lab stays in
-  mixed encryption and that the Grid Master's own change after the last
-  member is not rehearsed. The declaration has its own acknowledgement,
+  under the offline members. The upgrade then runs, and the plan and the run
+  carry a notice that the lab stays in mixed encryption and that the Grid
+  Master's own change after the last member is not rehearsed. The declaration has its own acknowledgement,
   `lab-grid-<the grid's name>-<6 hex digits>`, which `--ack-all-shown` and
   `--yes` never give:
   name it with `--ack` (`lab-grid-ack.txt` holds it; in the app, type the
   grid's name next to the box). `lab-restore-backup.sh` writes `lab: true` into
   `tourniquet-lab.yaml` when the Tourniquet on the jump host accepts the key,
-  and says so in its summary. A Tourniquet without the lab declaration
-  refuses the upgrade to 9.0.9 in a downscaled lab; targets of 9.1.0 and 9.2.0
-  need no declaration. Never copy `lab: true` to a production inventory.
+  and says so in its summary. The lab declaration comes with the first
+  Tourniquet release after 0.2.22; 0.2.22 and earlier refuse the upgrade to
+  9.0.9 in a downscaled lab. Targets of 9.1.0 and 9.2.0 need no declaration
+  and work with any release. Never copy `lab: true` to a production
+  inventory.
 
 ### What to take back to production
 
